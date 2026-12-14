@@ -9,7 +9,7 @@ import {
   Mail,
   Sparkles,
 } from 'lucide-react';
-import { HERO_METRICS, PROFILE } from '../data/portfolioData';
+import { HERO_METRICS, PROFILE, SERVICES } from '../data/portfolioData';
 
 interface HeroSectionProps {
   onContactClick: (subject?: string) => void;
@@ -444,46 +444,24 @@ export function HeroSection({
               )}
             </div>
 
-            {/* Bottom Centered Editorial Experience Marks resting over the soft fade */}
-            <div className="relative z-30 mt-5 sm:mt-auto pt-3 sm:pt-64 lg:pt-72 flex flex-wrap items-center justify-center gap-8 sm:gap-14">
-              <button
-                type="button"
-                onClick={onResumeClick}
-                className="group cursor-pointer text-center transition-opacity duration-150 hover:opacity-75"
-              >
-                <span className="block font-[var(--font-display)] text-[19px] sm:text-[22px] leading-none font-extrabold tracking-[-0.02em] text-[#1E2125] dark:text-[#F8FAFC]">
-                  io-market
-                </span>
-                <span className="block mt-1 text-[10px] tracking-[0.2em] font-semibold text-[#64707D] dark:text-[#A1A1AA]">
-                  SOFTWARE ENGINEER
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={onResumeClick}
-                className="group cursor-pointer text-center transition-opacity duration-150 hover:opacity-75"
-              >
-                <span className="block font-[var(--font-serif)] italic text-[22px] sm:text-[26px] leading-none text-[#1E2125] dark:text-[#F8FAFC]">
-                  Nexus Events
-                </span>
-                <span className="block mt-1 text-[10px] tracking-[0.2em] font-semibold text-[#64707D] dark:text-[#A1A1AA]">
-                  DIGITAL &amp; WEB
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={onResumeClick}
-                className="group cursor-pointer text-center transition-opacity duration-150 hover:opacity-75"
-              >
-                <span className="block font-[var(--font-serif)] text-[21px] sm:text-[24px] leading-none font-semibold text-[#1E2125] dark:text-[#F8FAFC]">
-                  Up2Branding
-                </span>
-                <span className="block mt-1 text-[10px] tracking-[0.2em] font-semibold text-[#64707D] dark:text-[#A1A1AA]">
-                  UI/UX DESIGN
-                </span>
-              </button>
+            {/* Bottom Centered Services Strip resting over the soft fade */}
+            <div
+              aria-label="Core services"
+              className="relative z-30 mt-5 sm:mt-auto pt-3 sm:pt-64 lg:pt-72 flex flex-wrap items-center justify-center gap-3 sm:gap-4 max-w-4xl"
+            >
+              {SERVICES.map((service) => (
+                <button
+                  key={service.id}
+                  type="button"
+                  onClick={onServicesClick}
+                  className="surface-card-hover group px-3.5 py-2 rounded-xl inline-flex items-center gap-2 cursor-pointer"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#FF014F] shrink-0" />
+                  <span className="font-[var(--font-display)] text-[12.5px] sm:text-[13px] font-bold tracking-[-0.01em] text-[#1E2125] dark:text-[#F8FAFC] group-hover:text-[#FF014F] transition-colors whitespace-nowrap">
+                    {service.title}
+                  </span>
+                </button>
+              ))}
             </div>
           </div>
 

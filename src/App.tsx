@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react';
+import {
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut,
+  type User,
+} from 'firebase/auth';
 import { AboutSection } from './components/AboutSection';
+import { AdminSection } from './components/AdminSection';
 import { ContactSection } from './components/ContactSection';
 import { Footer } from './components/Footer';
 import { GoldenWaveStar } from './components/GoldenWaveStar';
@@ -10,9 +17,16 @@ import { HomeServicesSection } from './components/HomeServicesSection';
 import { HomeWhyMeSection } from './components/HomeWhyMeSection';
 import { Navbar } from './components/Navbar';
 import { NotFoundSection } from './components/NotFoundSection';
+import { PortfolioChatbot } from './components/PortfolioChatbot';
 import { ResumeSection } from './components/ResumeSection';
 import { ServicesSection } from './components/ServicesSection';
 import { StudentProjectsSection } from './components/StudentProjectsSection';
+import {
+  auth,
+  googleProvider,
+  isAuthorizedAdminEmail,
+  isFirebaseConfigured,
+} from './lib/firebase';
 import { applyPageSeo } from './seo/pageSeo';
 
 export type PageId =
@@ -22,6 +36,7 @@ export type PageId =
   | 'students'
   | 'resume'
   | 'contact'
+  | 'admin'
   | 'not-found';
 
 const VALID_PAGES: Exclude<PageId, 'not-found'>[] = [
@@ -31,12 +46,14 @@ const VALID_PAGES: Exclude<PageId, 'not-found'>[] = [
   'students',
   'resume',
   'contact',
+  'admin',
 ];
 
 function resolveAlias(raw: string): PageId | null {
   if (!raw || raw === 'home') return 'home';
   if (raw === 'student-projects') return 'students';
   if (raw === 'career-path') return 'resume';
+  if (raw === 'leads') return 'admin';
   if (VALID_PAGES.includes(raw as Exclude<PageId, 'not-found'>)) {
     return raw as PageId;
   }
@@ -77,6 +94,27 @@ export default function App() {
   const [prefilledSubject, setPrefilledSubject] = useState('');
   const [contactFocusTrigger, setContactFocusTrigger] = useState(0);
   const [theme, setTheme] = useState<ThemeMode>(() => getInitialTheme());
+  const [adminUser, setAdminUser] = useState<User | null>(null);
+  const [adminAuthLoading, setAdminAuthLoading] = useState<boolean>(isFirebaseConfigured);
+  const [adminAuthError, setAdminAuthError] = useState('');
+  const [isAdminSigningIn, setIsAdminSigningIn] = useState(false);
+
+  const isAdminLoggedIn =
+    isFirebaseConfigured &&
+    Boolean(adminUser) &&
+    isAuthorizedAdminEmail(adminUser?.email);
+
+  useEffect(() => {
+    if (!isFirebaseConfigured || !auth) {
+      setAdminAuthLoading(false);
+      return;
+    }
+    const unsubscribe = onAuthStateChanged(auth, (nextUser) => {
+      setAdminUser(nextUser);
+      setAdminAuthLoading(false);
+    });
+    return () => unsubscribe();
+  }, []);
 
   useEffect(() => {
     const isDark = theme === 'dark';
@@ -131,6 +169,55 @@ export default function App() {
     navigateToPage('contact');
   };
 
+  const handleAdminGoogleSignIn = async () => {
+    if (!auth) {
+      navigateToPage('admin');
+      return;
+    }
+    setAdminAuthError('');
+    setIsAdminSigningIn(true);
+    try {
+      const result = await signInWithPopup(auth, googleProvider);
+      if (isAuthorizedAdminEmail(result.user?.email)) {
+        navigateToPage('admin');
+      } else {
+        navigateToPage('admin');
+      }
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Unable to sign in with Google.';
+      if (msg.includes('unauthorized-domain')) {
+        setAdminAuthError(
+          'This domain is not authorized in Firebase Auth. Add your hostname (e.g. localhost) under Firebase Console -> Authentication -> Settings -> Authorized domains.',
+        );
+      } else {
+        setAdminAuthError(msg);
+      }
+      navigateToPage('admin');
+    } finally {
+      setIsAdminSigningIn(false);
+    }
+  };
+
+  const handleAdminButtonClick = () => {
+    if (isAdminLoggedIn) {
+      navigateToPage('admin');
+      return;
+    }
+    if (isFirebaseConfigured && auth && !adminUser) {
+      void handleAdminGoogleSignIn();
+      return;
+    }
+    navigateToPage('admin');
+  };
+
+  const handleAdminSignOut = async () => {
+    if (auth && adminUser) {
+      await signOut(auth);
+    }
+    setAdminAuthError('');
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-[#ECF0F3] dark:bg-[#08080B] text-[#3C3E41] dark:text-[#D4D4D8] transition-colors duration-200">
       <GoldenWaveStar theme={theme} />
@@ -138,6 +225,9 @@ export default function App() {
         activePage={activePage}
         onNavigate={navigateToPage}
         onHireClick={() => navigateToContact('New Project Inquiry')}
+        onAdminClick={handleAdminButtonClick}
+        isAdminLoggedIn={isAdminLoggedIn}
+        isAdminChecking={isAdminSigningIn}
         theme={theme}
         onToggleTheme={() =>
           setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
@@ -207,6 +297,18 @@ export default function App() {
           />
         )}
 
+        {activePage === 'admin' && (
+          <AdminSection
+            onBackHome={() => navigateToPage('home')}
+            user={adminUser}
+            authLoading={adminAuthLoading}
+            authError={adminAuthError}
+            isSigningIn={isAdminSigningIn}
+            onGoogleSignIn={() => void handleAdminGoogleSignIn()}
+            onSignOut={() => void handleAdminSignOut()}
+          />
+        )}
+
         {activePage === 'not-found' && (
           <NotFoundSection
             onHomeClick={() => navigateToPage('home')}
@@ -217,6 +319,11 @@ export default function App() {
       </main>
 
       <Footer activePage={activePage} onNavigate={navigateToPage} />
+      {activePage !== 'admin' && (
+        <PortfolioChatbot
+          onOpenContactPage={() => navigateToContact('Chatbot Inquiry')}
+        />
+      )}
     </div>
   );
 }
