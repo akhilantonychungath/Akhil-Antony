@@ -86,12 +86,96 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "LoginAttempt": {
+      "title": "LoginAttempt",
+      "description": "An immutable audit record created whenever a user authenticates with Google while attempting to access the Admin panel.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account attempting login.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Email address returned by Google Auth.",
+          "minLength": 3,
+          "maxLength": 254,
+          "pattern": "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Google account display name or empty string.",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Google profile avatar URL or empty string.",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "emailVerified": {
+          "type": "boolean",
+          "description": "Whether the Google account email is verified."
+        },
+        "authorized": {
+          "type": "boolean",
+          "description": "Whether the account matched the authorized admin Gmail."
+        },
+        "providerId": {
+          "type": "string",
+          "description": "Authentication provider identifier (e.g. google.com).",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "hostname": {
+          "type": "string",
+          "description": "Site hostname where the login attempt occurred.",
+          "minLength": 0,
+          "maxLength": 255
+        },
+        "userAgent": {
+          "type": "string",
+          "description": "Browser user-agent string recorded at login time.",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "attemptedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the login attempt."
+        },
+        "attemptedAtMs": {
+          "type": "integer",
+          "description": "Optional client epoch millisecond fallback timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "photoURL",
+        "emailVerified",
+        "authorized",
+        "providerId",
+        "hostname",
+        "userAgent",
+        "attemptedAt"
+      ]
     }
   },
   "firestore": {
     "/leads/{leadId}": {
       "schema": { "$ref": "#/entities/Lead" },
       "description": "Portfolio inquiries submitted by visitors. Write-only create for visitors; read, update, and delete restricted exclusively to the verified admin Gmail account."
+    },
+    "/login_attempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/LoginAttempt" },
+      "description": "Immutable login audit log capturing every user who signs in with Google to access the Admin panel. Signed-in users may only create their own record; only the verified admin Gmail can read, list, or delete records."
     }
   }
 }

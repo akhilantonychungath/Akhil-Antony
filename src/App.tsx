@@ -29,6 +29,7 @@ import {
   isFirebaseConfigured,
 } from './lib/firebase';
 import { applyPageSeo } from './seo/pageSeo';
+import { recordLoginAttempt } from './services/loginAttemptsService';
 
 export type PageId =
   | 'home'
@@ -172,7 +173,14 @@ export default function App() {
     setAdminAuthError('');
     setIsAdminSigningIn(true);
     try {
-      await signInWithPopup(auth, googleProvider);
+      const result = await signInWithPopup(auth, googleProvider);
+      if (result.user) {
+        try {
+          await recordLoginAttempt(result.user);
+        } catch {
+          // Structured error already logged; do not block sign-in navigation
+        }
+      }
       navigateToPage('admin');
     } catch (err) {
       const msg =

@@ -20,6 +20,8 @@ import {
   ShieldAlert,
   ShieldCheck,
   Trash2,
+  UserCheck,
+  UserX,
   Users,
 } from 'lucide-react';
 import { PROFILE } from '../data/portfolioData';
@@ -39,6 +41,12 @@ import {
   type LeadSource,
   type LeadStatus,
 } from '../services/leadsService';
+import {
+  deleteLoginAttempt,
+  subscribeToLoginAttempts,
+  summarizeUserAgent,
+  type LoginAttemptRecord,
+} from '../services/loginAttemptsService';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
 interface AdminSectionProps {
@@ -51,7 +59,7 @@ interface AdminSectionProps {
   onSignOut: () => void;
 }
 
-type AdminMenuTab = 'leads' | 'overview' | 'firebase';
+type AdminMenuTab = 'leads' | 'logins' | 'overview' | 'firebase';
 
 const STATUS_META: Record<
   LeadStatus,
@@ -134,6 +142,45 @@ function exportLeadsToCsv(leads: LeadRecord[]): void {
   URL.revokeObjectURL(url);
 }
 
+function exportLoginAttemptsToCsv(attempts: LoginAttemptRecord[]): void {
+  const headers = [
+    'ID',
+    'Display Name',
+    'Email',
+    'Authorized',
+    'Email Verified',
+    'UID',
+    'Provider',
+    'Hostname',
+    'Device',
+    'Attempted At',
+  ];
+  const rows = attempts.map((attempt) =>
+    [
+      attempt.id,
+      attempt.displayName || 'Unknown',
+      attempt.email,
+      attempt.authorized ? 'Authorized' : 'Unauthorized',
+      attempt.emailVerified ? 'Yes' : 'No',
+      attempt.uid,
+      attempt.providerId,
+      attempt.hostname,
+      summarizeUserAgent(attempt.userAgent),
+      new Date(attempt.attemptedAtMs).toISOString(),
+    ]
+      .map((cell) => escapeCsvCell(String(cell ?? '')))
+      .join(','),
+  );
+  const csv = [headers.join(','), ...rows].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = `akhil-login-attempts-${new Date().toISOString().slice(0, 10)}.csv`;
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
+
 export function AdminSection({
   onBackHome,
   user,
@@ -159,19 +206,31 @@ export function AdminSection({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
 
+  const [loginAttempts, setLoginAttempts] = useState<LoginAttemptRecord[]>([]);
+  const [loginsLoading, setLoginsLoading] = useState(true);
+  const [loginsError, setLoginsError] = useState('');
+  const [loginSearch, setLoginSearch] = useState('');
+  const [loginFilter, setLoginFilter] = useState<'all' | 'unauthorized' | 'authorized'>('all');
+  const [confirmDeleteLoginId, setConfirmDeleteLoginId] = useState<string | null>(null);
+  const [failedAvatars, setFailedAvatars] = useState<Record<string, boolean>>({});
+
   const canAccessDashboard = !authLoading && isAuthorizedAdminUser(user);
 
   useEffect(() => {
     if (!canAccessDashboard) {
       setLeads([]);
       setLeadsLoading(false);
+      setLoginAttempts([]);
+      setLoginsLoading(false);
       return;
     }
 
     setLeadsLoading(true);
     setLeadsError('');
+    setLoginsLoading(true);
+    setLoginsError('');
 
-    const unsubscribe = subscribeToLeads(
+    const unsubscribeLeads = subscribeToLeads(
       (items) => {
         setLeads(items);
         setLeadsLoading(false);
@@ -182,8 +241,44 @@ export function AdminSection({
       },
     );
 
-    return () => unsubscribe();
+    const unsubscribeLogins = subscribeToLoginAttempts(
+      (items) => {
+        setLoginAttempts(items);
+        setLoginsLoading(false);
+      },
+      (message) => {
+        setLoginsError(message);
+        setLoginsLoading(false);
+      },
+    );
+
+    return () => {
+      unsubscribeLeads();
+      unsubscribeLogins();
+    };
   }, [canAccessDashboard, user?.uid]);
+
+  const filteredLoginAttempts = useMemo(() => {
+    const q = loginSearch.trim().toLowerCase();
+    return loginAttempts.filter((attempt) => {
+      if (loginFilter === 'unauthorized' && attempt.authorized) return false;
+      if (loginFilter === 'authorized' && !attempt.authorized) return false;
+      if (!q) return true;
+      return (
+        attempt.email.toLowerCase().includes(q) ||
+        attempt.displayName.toLowerCase().includes(q) ||
+        attempt.uid.toLowerCase().includes(q) ||
+        attempt.hostname.toLowerCase().includes(q)
+      );
+    });
+  }, [loginAttempts, loginSearch, loginFilter]);
+
+  const loginStats = useMemo(() => {
+    const total = loginAttempts.length;
+    const unauthorized = loginAttempts.filter((a) => !a.authorized).length;
+    const authorized = total - unauthorized;
+    return { total, unauthorized, authorized };
+  }, [loginAttempts]);
 
   const filteredLeads = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -278,6 +373,18 @@ export function AdminSection({
     } catch (err) {
       setLeadsError(
         extractFriendlyFirestoreError(err, 'Failed to delete lead.'),
+      );
+    }
+  };
+
+  const handleDeleteLoginAttempt = async (attemptId: string) => {
+    setLoginsError('');
+    try {
+      await deleteLoginAttempt(attemptId);
+      setConfirmDeleteLoginId(null);
+    } catch (err) {
+      setLoginsError(
+        extractFriendlyFirestoreError(err, 'Failed to delete login attempt.'),
       );
     }
   };
@@ -446,6 +553,32 @@ export function AdminSection({
                   }`}
                 >
                   {stats.newCount > 0 ? `${stats.newCount} new` : stats.total}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('logins')}
+                className={`w-full px-3.5 py-2.5 rounded-xl text-[14px] font-semibold flex items-center justify-between transition-colors cursor-pointer ${
+                  activeTab === 'logins'
+                    ? 'bg-[#FF014F] text-white shadow-[0_6px_16px_rgba(255,1,79,0.28)]'
+                    : 'text-[#3C3E41] dark:text-[#D4D4D8] hover:bg-white/60 dark:hover:bg-white/5'
+                }`}
+              >
+                <span className="inline-flex items-center gap-2.5">
+                  <ShieldAlert className="w-4 h-4" />
+                  <span>Login Attempts</span>
+                </span>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums ${
+                    activeTab === 'logins'
+                      ? 'bg-white/20 text-white'
+                      : loginStats.unauthorized > 0
+                        ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                        : 'bg-slate-500/10 text-[#64707D] dark:text-[#A1A1AA]'
+                  }`}
+                >
+                  {loginStats.total}
                 </span>
               </button>
 
@@ -849,6 +982,236 @@ export function AdminSection({
               </div>
             )}
 
+            {/* LOGIN ATTEMPTS VIEW */}
+            {activeTab === 'logins' && (
+              <div className="space-y-5">
+                {loginsError && (
+                  <div
+                    role="alert"
+                    className="rounded-xl border border-[#C81E3A]/30 bg-[#FFF1F2] dark:bg-[#230E16] px-4 py-3 text-[13px] text-[#9F1239] dark:text-[#FDA4AF] flex items-center gap-2"
+                  >
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{loginsError}</span>
+                  </div>
+                )}
+
+                <div className="surface-card rounded-2xl p-5 sm:p-6 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-xl sm:text-2xl font-extrabold text-[#1E2125] dark:text-[#F8FAFC]">
+                        Login Attempts
+                      </h2>
+                      <p className="text-[13px] text-[#64707D] dark:text-[#A1A1AA]">
+                        Every Google account that signs in to access the Admin panel is recorded automatically.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={filteredLoginAttempts.length === 0}
+                      onClick={() => exportLoginAttemptsToCsv(filteredLoginAttempts)}
+                      className="surface-btn px-4 py-2 rounded-xl text-[13px] font-semibold text-[#1E2125] dark:text-[#F8FAFC] disabled:opacity-50 inline-flex items-center gap-2 cursor-pointer self-start sm:self-auto"
+                    >
+                      <Download className="w-4 h-4" />
+                      <span>Export CSV</span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[13px]">
+                    <div className="rounded-xl bg-white/75 dark:bg-[#101018] border border-[#DCE1E7] dark:border-white/10 px-4 py-3 flex items-center justify-between">
+                      <span className="text-[#64707D] dark:text-[#A1A1AA]">Total Attempts</span>
+                      <span className="text-lg font-extrabold text-[#1E2125] dark:text-[#F8FAFC] tabular-nums">
+                        {loginStats.total}
+                      </span>
+                    </div>
+                    <div className="rounded-xl bg-white/75 dark:bg-[#101018] border border-[#DCE1E7] dark:border-white/10 px-4 py-3 flex items-center justify-between">
+                      <span className="text-[#64707D] dark:text-[#A1A1AA]">Unauthorized</span>
+                      <span className="text-lg font-extrabold text-[#FF014F] tabular-nums">
+                        {loginStats.unauthorized}
+                      </span>
+                    </div>
+                    <div className="rounded-xl bg-white/75 dark:bg-[#101018] border border-[#DCE1E7] dark:border-white/10 px-4 py-3 flex items-center justify-between">
+                      <span className="text-[#64707D] dark:text-[#A1A1AA]">Authorized</span>
+                      <span className="text-lg font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                        {loginStats.authorized}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+                    <div className="md:col-span-8 relative">
+                      <Search className="w-4 h-4 text-[#64707D] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="text"
+                        value={loginSearch}
+                        onChange={(e) => setLoginSearch(e.target.value)}
+                        placeholder="Search by name, Gmail, UID, or domain..."
+                        className="surface-input w-full rounded-xl pl-10 pr-3.5 py-2.5 text-[13px]"
+                      />
+                    </div>
+                    <div className="md:col-span-4">
+                      <select
+                        aria-label="Filter login attempts"
+                        value={loginFilter}
+                        onChange={(e) =>
+                          setLoginFilter(
+                            e.target.value as 'all' | 'unauthorized' | 'authorized',
+                          )
+                        }
+                        className="surface-input w-full rounded-xl px-3.5 py-2.5 text-[13px]"
+                      >
+                        <option value="all">All Attempts</option>
+                        <option value="unauthorized">Unauthorized Only</option>
+                        <option value="authorized">Authorized Only</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                {loginsLoading ? (
+                  <div className="surface-card rounded-2xl p-12 text-center">
+                    <Loader2 className="w-7 h-7 animate-spin text-[#FF014F] mx-auto" />
+                    <p className="mt-3 text-[14px] text-[#64707D] dark:text-[#A1A1AA]">
+                      Loading login attempts...
+                    </p>
+                  </div>
+                ) : filteredLoginAttempts.length === 0 ? (
+                  <div className="surface-card rounded-2xl p-12 text-center">
+                    <ShieldCheck className="w-10 h-10 text-[#9AA5B1] mx-auto" />
+                    <h3 className="mt-3 text-lg font-bold text-[#1E2125] dark:text-[#F8FAFC]">
+                      No login attempts recorded yet
+                    </h3>
+                    <p className="mt-1 text-[13px] text-[#64707D] dark:text-[#A1A1AA] max-w-md mx-auto">
+                      {loginAttempts.length === 0
+                        ? 'Whenever anyone signs in with Google on the Admin login screen, their account details and timestamp will appear here.'
+                        : 'Try clearing your search or status filter.'}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {filteredLoginAttempts.map((attempt) => {
+                      const initials = (attempt.displayName || attempt.email || '?')
+                        .trim()
+                        .slice(0, 2)
+                        .toUpperCase();
+                      const avatarFailed = failedAvatars[attempt.id];
+
+                      return (
+                        <article
+                          key={attempt.id}
+                          className="surface-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                        >
+                          <div className="flex items-start gap-3.5 min-w-0">
+                            <div className="w-11 h-11 rounded-full overflow-hidden bg-[#DCE3EA] dark:bg-[#191924] border border-white/80 dark:border-[#FF014F]/25 flex items-center justify-center shrink-0">
+                              {attempt.photoURL && !avatarFailed ? (
+                                <img
+                                  src={attempt.photoURL}
+                                  alt={attempt.displayName || attempt.email}
+                                  referrerPolicy="no-referrer"
+                                  onError={() =>
+                                    setFailedAvatars((prev) => ({
+                                      ...prev,
+                                      [attempt.id]: true,
+                                    }))
+                                  }
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <span className="text-[12px] font-bold text-[#FF014F]">
+                                  {initials}
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="min-w-0 space-y-1">
+                              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                                <h3 className="text-[15px] font-bold text-[#1E2125] dark:text-[#F8FAFC] truncate">
+                                  {attempt.displayName || 'Unnamed Google Account'}
+                                </h3>
+                                <span
+                                  className={`inline-flex items-center gap-1 text-[12px] font-semibold ${
+                                    attempt.authorized
+                                      ? 'text-emerald-700 dark:text-emerald-400'
+                                      : 'text-[#FF014F]'
+                                  }`}
+                                >
+                                  {attempt.authorized ? (
+                                    <>
+                                      <UserCheck className="w-3.5 h-3.5" />
+                                      <span>Authorized</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <UserX className="w-3.5 h-3.5" />
+                                      <span>Unauthorized</span>
+                                    </>
+                                  )}
+                                </span>
+                              </div>
+
+                              <p className="text-[13px] font-medium text-[#3C3E41] dark:text-[#D4D4D8] break-all">
+                                {attempt.email}
+                              </p>
+
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-[#64707D] dark:text-[#A1A1AA] tabular-nums">
+                                <span>{formatDateTime(attempt.attemptedAtMs)}</span>
+                                <span aria-hidden="true">·</span>
+                                <span>{summarizeUserAgent(attempt.userAgent)}</span>
+                                {attempt.hostname && (
+                                  <>
+                                    <span aria-hidden="true">·</span>
+                                    <span>{attempt.hostname}</span>
+                                  </>
+                                )}
+                                <span aria-hidden="true">·</span>
+                                <span>
+                                  {attempt.emailVerified ? 'Verified Email' : 'Unverified Email'}
+                                </span>
+                              </div>
+
+                              <p className="text-[11px] font-mono text-[#64707D] dark:text-[#A1A1AA] truncate">
+                                UID: {attempt.uid}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
+                            {confirmDeleteLoginId === attempt.id ? (
+                              <div className="inline-flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => void handleDeleteLoginAttempt(attempt.id)}
+                                  className="px-2.5 py-1.5 rounded-lg bg-[#C81E3A] text-white text-[12px] font-semibold cursor-pointer"
+                                >
+                                  Confirm
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteLoginId(null)}
+                                  className="px-2 py-1.5 rounded-lg text-[12px] text-[#64707D] hover:text-[#1E2125] dark:hover:text-white cursor-pointer"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteLoginId(attempt.id)}
+                                title="Delete login record"
+                                aria-label="Delete login record"
+                                className="w-9 h-9 rounded-lg border border-[#DCE1E7] dark:border-white/10 hover:border-[#C81E3A] text-[#64707D] hover:text-[#C81E3A] flex items-center justify-center cursor-pointer"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            )}
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* OVERVIEW VIEW */}
             {activeTab === 'overview' && (
               <div className="space-y-6">
@@ -918,6 +1281,42 @@ export function AdminSection({
                       <p className="text-[#64707D] dark:text-[#A1A1AA]">Qualified</p>
                       <p className="mt-1 text-xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
                         {stats.qualifiedCount}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="surface-card rounded-2xl p-6">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-lg font-extrabold text-[#1E2125] dark:text-[#F8FAFC] inline-flex items-center gap-2">
+                      <ShieldAlert className="w-5 h-5 text-[#FF014F]" />
+                      <span>Admin Login Activity</span>
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('logins')}
+                      className="text-[13px] font-semibold text-[#FF014F] hover:underline cursor-pointer"
+                    >
+                      View Login Attempts →
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-[14px]">
+                    <div className="rounded-xl bg-white/70 dark:bg-[#101018] p-4 border border-[#DCE1E7] dark:border-white/10">
+                      <p className="text-[#64707D] dark:text-[#A1A1AA]">Total Attempts</p>
+                      <p className="mt-1 text-xl font-bold text-[#1E2125] dark:text-[#F8FAFC] tabular-nums">
+                        {loginStats.total}
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-white/70 dark:bg-[#101018] p-4 border border-[#DCE1E7] dark:border-white/10">
+                      <p className="text-[#64707D] dark:text-[#A1A1AA]">Unauthorized</p>
+                      <p className="mt-1 text-xl font-bold text-[#FF014F] tabular-nums">
+                        {loginStats.unauthorized}
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-white/70 dark:bg-[#101018] p-4 border border-[#DCE1E7] dark:border-white/10">
+                      <p className="text-[#64707D] dark:text-[#A1A1AA]">Authorized</p>
+                      <p className="mt-1 text-xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                        {loginStats.authorized}
                       </p>
                     </div>
                   </div>

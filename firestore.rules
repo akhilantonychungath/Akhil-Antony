@@ -109,6 +109,67 @@ service cloud.firestore {
     }
 
     // ===============================================================
+    // Validation Blueprint: LoginAttempt (/login_attempts/{attemptId})
+    // Synchronized verbatim with firebase-blueprint.json
+    // ===============================================================
+    function isValidLoginAttempt(data) {
+      return data.keys().hasAll([
+               'uid',
+               'email',
+               'displayName',
+               'photoURL',
+               'emailVerified',
+               'authorized',
+               'providerId',
+               'hostname',
+               'userAgent',
+               'attemptedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'uid',
+               'email',
+               'displayName',
+               'photoURL',
+               'emailVerified',
+               'authorized',
+               'providerId',
+               'hostname',
+               'userAgent',
+               'attemptedAt',
+               'attemptedAtMs'
+             ]) &&
+             data.uid is string &&
+             data.uid.size() >= 1 &&
+             data.uid.size() <= 128 &&
+             data.uid == request.auth.uid &&
+             isValidEmail(data.email) &&
+             request.auth.token.email is string &&
+             data.email.lower() == request.auth.token.email.lower() &&
+             data.displayName is string &&
+             data.displayName.size() >= 0 &&
+             data.displayName.size() <= 120 &&
+             data.photoURL is string &&
+             data.photoURL.size() >= 0 &&
+             data.photoURL.size() <= 1000 &&
+             data.emailVerified is bool &&
+             data.emailVerified == (request.auth.token.email_verified == true) &&
+             data.authorized is bool &&
+             data.authorized == isAdmin() &&
+             data.providerId is string &&
+             data.providerId.size() >= 1 &&
+             data.providerId.size() <= 60 &&
+             data.hostname is string &&
+             data.hostname.size() >= 0 &&
+             data.hostname.size() <= 255 &&
+             data.userAgent is string &&
+             data.userAgent.size() >= 0 &&
+             data.userAgent.size() <= 500 &&
+             data.attemptedAt is timestamp &&
+             (!('attemptedAtMs' in data) ||
+               (data.attemptedAtMs is int && data.attemptedAtMs > 0));
+    }
+
+    // ===============================================================
     // Portfolio Leads Collection (/leads/{leadId})
     // ===============================================================
     match /leads/{leadId} {
@@ -148,6 +209,27 @@ service cloud.firestore {
 
       // Only the verified admin Gmail can delete leads
       allow delete: if isAdmin() && isValidId(leadId);
+    }
+
+    // ===============================================================
+    // Admin Login Attempts Audit Collection (/login_attempts/{attemptId})
+    // ===============================================================
+    match /login_attempts/{attemptId} {
+      // Strictly restricted to verified admin Gmail (PII isolation)
+      allow get: if isAdmin() && isValidId(attemptId);
+      allow list: if isAdmin();
+
+      // Any authenticated user signing in with Google may log ONLY their own attempt
+      allow create: if isSignedIn() &&
+                       isValidId(attemptId) &&
+                       isValidLoginAttempt(incoming()) &&
+                       incoming().attemptedAt == request.time;
+
+      // Audit records are strictly immutable
+      allow update: if false;
+
+      // Only the verified admin Gmail can remove login attempt records
+      allow delete: if isAdmin() && isValidId(attemptId);
     }
   }
 }
