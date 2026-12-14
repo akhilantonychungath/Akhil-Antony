@@ -1,7 +1,6 @@
 import { ArrowRight, Check } from 'lucide-react';
 import { SERVICES } from '../data/portfolioData';
 import { ServiceIcon } from './ServiceIcon';
-import { ValuePackagesSection } from './ValuePackagesSection';
 
 interface ServicesSectionProps {
   onSelectService: (serviceTitle: string) => void;
@@ -97,9 +96,6 @@ export function ServicesSection({
             </article>
           ))}
         </div>
-
-        {/* Project Packages with Best Value Highlight */}
-        <ValuePackagesSection onSelectPackage={onSelectService} embedded />
 
         {/* Dedicated Consultation Strip */}
         <div className="mt-14 surface-card rounded-2xl p-7 sm:p-9 flex flex-col md:flex-row md:items-center justify-between gap-6">

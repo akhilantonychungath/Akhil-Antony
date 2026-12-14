@@ -419,11 +419,7 @@ export function AdminSection({
             <span className="font-semibold text-[#1E2125] dark:text-[#F8FAFC]">
               {user.email ?? 'Unknown account'}
             </span>
-            . This admin panel is restricted exclusively to{' '}
-            <span className="font-semibold text-[#1E2125] dark:text-[#F8FAFC]">
-              {ADMIN_EMAIL}
-            </span>
-            .
+            . This admin panel is restricted exclusively to the authorized administrator account.
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <button
@@ -462,11 +458,7 @@ export function AdminSection({
             Sign in with Admin Gmail
           </h1>
           <p className="mt-2.5 text-[14px] leading-relaxed text-[#64707D] dark:text-[#A1A1AA]">
-            Sign in with Google using{' '}
-            <span className="font-semibold text-[#1E2125] dark:text-[#F8FAFC]">
-              {ADMIN_EMAIL}
-            </span>{' '}
-            to access client leads and inquiries.
+            Sign in with your authorized Google account to access client leads and inquiries.
           </p>
 
           {authError && (

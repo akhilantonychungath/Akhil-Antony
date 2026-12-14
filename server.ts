@@ -8,7 +8,6 @@ import {
   EXPERIENCE_TIMELINE,
   PORTFOLIO_PROJECTS,
   PROFILE,
-  SERVICE_PACKAGES,
   SERVICES,
   SKILL_CATEGORIES,
   STUDENT_PROJECTS,
@@ -27,11 +26,6 @@ interface IncomingChatMessage {
 function buildPortfolioSystemPrompt(): string {
   const serviceSummary = SERVICES.map(
     (s) => `- ${s.title}: ${s.description}`,
-  ).join('\n');
-
-  const packageSummary = SERVICE_PACKAGES.map(
-    (p) =>
-      `- ${p.name}${p.isBestValue ? ' (Best Value)' : ''}: Starting from ${p.priceInr} / ${p.priceUsd} (${p.timeline}) — ${p.description}`,
   ).join('\n');
 
   const projectSummary = PORTFOLIO_PROJECTS.map(
@@ -69,9 +63,6 @@ Verified Profile Facts:
 
 Services Offered:
 ${serviceSummary}
-
-Starting Packages:
-${packageSummary}
 
 Selected Portfolio Projects:
 ${projectSummary}

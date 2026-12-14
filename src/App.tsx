@@ -21,7 +21,6 @@ import { PortfolioChatbot } from './components/PortfolioChatbot';
 import { ResumeSection } from './components/ResumeSection';
 import { ServicesSection } from './components/ServicesSection';
 import { StudentProjectsSection } from './components/StudentProjectsSection';
-import { ValuePackagesSection } from './components/ValuePackagesSection';
 import {
   auth,
   googleProvider,
@@ -255,11 +254,6 @@ export default function App() {
               onServicesClick={() => navigateToPage('services')}
               onSelectService={(serviceTitle) =>
                 navigateToContact(`Service Inquiry: ${serviceTitle}`)
-              }
-            />
-            <ValuePackagesSection
-              onSelectPackage={(packageSubject) =>
-                navigateToContact(packageSubject)
               }
             />
             <HomeExperienceSection

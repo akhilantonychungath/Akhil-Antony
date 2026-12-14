@@ -52,7 +52,6 @@ void testConnection();
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({
   prompt: 'select_account',
-  login_hint: ADMIN_EMAIL,
 });
 
 export function isAuthorizedAdminEmail(
