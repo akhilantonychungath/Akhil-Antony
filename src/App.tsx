@@ -325,7 +325,11 @@ export default function App() {
         )}
       </main>
 
-      <Footer activePage={activePage} onNavigate={navigateToPage} />
+      <Footer
+        activePage={activePage}
+        onNavigate={navigateToPage}
+        onAdminClick={handleAdminButtonClick}
+      />
       <AdminAuthModal
         isOpen={showAdminModal}
         user={adminUser}

@@ -6,6 +6,7 @@ import { PROFILE } from '../data/portfolioData';
 interface FooterProps {
   activePage: PageId;
   onNavigate: (page: PageId) => void;
+  onAdminClick?: () => void;
 }
 
 const FOOTER_LINKS: { id: PageId; label: string }[] = [
@@ -16,7 +17,7 @@ const FOOTER_LINKS: { id: PageId; label: string }[] = [
   { id: 'contact', label: 'Contact Us' },
 ];
 
-export function Footer({ activePage, onNavigate }: FooterProps) {
+export function Footer({ activePage, onNavigate, onAdminClick }: FooterProps) {
   const [showTop, setShowTop] = useState(false);
 
   useEffect(() => {
@@ -100,7 +101,11 @@ export function Footer({ activePage, onNavigate }: FooterProps) {
               href="#admin"
               onClick={(e) => {
                 e.preventDefault();
-                onNavigate('admin');
+                if (onAdminClick) {
+                  onAdminClick();
+                } else {
+                  onNavigate('admin');
+                }
               }}
               className={`transition-colors ${
                 activePage === 'admin'
