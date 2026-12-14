@@ -6,6 +6,7 @@ import {
   type User,
 } from 'firebase/auth';
 import { AboutSection } from './components/AboutSection';
+import { AdminAuthModal } from './components/AdminAuthModal';
 import { AdminSection } from './components/AdminSection';
 import { ContactSection } from './components/ContactSection';
 import { Footer } from './components/Footer';
@@ -99,6 +100,7 @@ export default function App() {
   const [adminAuthLoading, setAdminAuthLoading] = useState<boolean>(isFirebaseConfigured);
   const [adminAuthError, setAdminAuthError] = useState('');
   const [isAdminSigningIn, setIsAdminSigningIn] = useState(false);
+  const [showAdminModal, setShowAdminModal] = useState(false);
 
   const isAdminLoggedIn =
     isFirebaseConfigured && isAuthorizedAdminUser(adminUser);
@@ -177,16 +179,19 @@ export default function App() {
         try {
           await recordLoginAttempt(result.user);
         } catch {
-          // Structured error already logged; do not block sign-in navigation
+          // Structured error already logged; do not block sign-in flow
         }
       }
-      navigateToPage('admin');
+      if (isAuthorizedAdminUser(result.user)) {
+        setShowAdminModal(false);
+        navigateToPage('admin');
+      }
     } catch (err) {
       const msg =
         err instanceof Error ? err.message : 'Unable to sign in with Google.';
       if (msg.includes('popup-closed-by-user') || msg.includes('cancelled-popup-request')) {
         setAdminAuthError(
-          'Google sign-in popup was closed. Click "Sign in with Google" below to try again.',
+          'Google sign-in popup was closed. Click "Sign in with Google" to try again.',
         );
       } else if (msg.includes('popup-blocked')) {
         setAdminAuthError(
@@ -199,7 +204,6 @@ export default function App() {
       } else {
         setAdminAuthError(msg);
       }
-      navigateToPage('admin');
     } finally {
       setIsAdminSigningIn(false);
     }
@@ -210,11 +214,8 @@ export default function App() {
       navigateToPage('admin');
       return;
     }
-    if (isFirebaseConfigured && auth) {
-      void handleAdminGoogleSignIn();
-      return;
-    }
-    navigateToPage('admin');
+    setAdminAuthError('');
+    setShowAdminModal(true);
   };
 
   const handleAdminSignOut = async () => {
@@ -325,6 +326,18 @@ export default function App() {
       </main>
 
       <Footer activePage={activePage} onNavigate={navigateToPage} />
+      <AdminAuthModal
+        isOpen={showAdminModal}
+        user={adminUser}
+        authError={adminAuthError}
+        isSigningIn={isAdminSigningIn}
+        onClose={() => {
+          setShowAdminModal(false);
+          setAdminAuthError('');
+        }}
+        onGoogleSignIn={() => void handleAdminGoogleSignIn()}
+        onSignOut={() => void handleAdminSignOut()}
+      />
       {activePage !== 'admin' && (
         <PortfolioChatbot
           onOpenContactPage={() => navigateToContact('Chatbot Inquiry')}
