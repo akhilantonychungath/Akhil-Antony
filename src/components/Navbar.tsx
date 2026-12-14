@@ -200,8 +200,8 @@ export function Navbar({
               disabled={isAdminChecking}
               title={
                 isAdminLoggedIn
-                  ? `Signed in as ${PROFILE.email} — Open Client Leads`
-                  : `Admin login (${PROFILE.email})`
+                  ? `Verified as ${PROFILE.email} — Open Client Leads`
+                  : `Verify with Google (${PROFILE.email})`
               }
               aria-current={activePage === 'admin' ? 'page' : undefined}
               className={`hidden sm:inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-[12px] font-semibold transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer min-h-[42px] ${

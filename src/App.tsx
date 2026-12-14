@@ -204,7 +204,7 @@ export default function App() {
       navigateToPage('admin');
       return;
     }
-    if (isFirebaseConfigured && auth && !adminUser) {
+    if (isFirebaseConfigured && auth) {
       void handleAdminGoogleSignIn();
       return;
     }
