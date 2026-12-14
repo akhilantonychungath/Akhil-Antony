@@ -142,6 +142,7 @@ export function AdminSection({
   onSignOut,
 }: AdminSectionProps) {
   const [localPreviewMode, setLocalPreviewMode] = useState<boolean>(false);
+  const [setupPromptError, setSetupPromptError] = useState(false);
 
   const [activeTab, setActiveTab] = useState<AdminMenuTab>('leads');
   const [leads, setLeads] = useState<LeadRecord[]>([]);
@@ -353,18 +354,17 @@ export function AdminSection({
             <ShieldCheck className="w-7 h-7" />
           </div>
           <p className="mt-4 text-[12px] font-bold uppercase tracking-[0.14em] text-[#FF014F]">
-            Admin Portal
+            Google Verification Required
           </p>
           <h1 className="mt-2 text-2xl sm:text-3xl font-extrabold text-[#1E2125] dark:text-[#F8FAFC]">
-            Leads &amp; Inquiry Console
+            Verify Admin Gmail
           </h1>
           <p className="mt-2.5 text-[14px] leading-relaxed text-[#64707D] dark:text-[#A1A1AA]">
-            Sign in with your Gmail account (
+            Sign in and verify with Google (
             <span className="font-semibold text-[#1E2125] dark:text-[#F8FAFC]">
               {ADMIN_EMAILS[0] ?? PROFILE.email}
             </span>
-            ) to manage Contact Form and Chatbot leads stored in Firebase
-            Firestore.
+            ) to unlock the Leads menu and view client enquiries.
           </p>
 
           {authError && (
@@ -387,31 +387,45 @@ export function AdminSection({
               {isSigningIn ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Checking Gmail Login...</span>
+                  <span>Verifying with Google...</span>
                 </>
               ) : (
-                <span>Sign in with Google ({ADMIN_EMAILS[0] ?? PROFILE.email})</span>
+                <span>Verify with Google ({ADMIN_EMAILS[0] ?? PROFILE.email})</span>
               )}
             </button>
           ) : (
             <div className="mt-6 space-y-3">
-              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-left text-[12px] text-[#3C3E41] dark:text-[#E4E4E7]">
-                <p className="font-bold text-[#1E2125] dark:text-[#F8FAFC]">
-                  Firebase Console Not Connected Yet
-                </p>
-                <p className="mt-1 text-[#64707D] dark:text-[#A1A1AA]">
-                  Add your <code className="font-semibold">VITE_FIREBASE_*</code>{' '}
-                  keys to <code className="font-semibold">.env</code> to enable
-                  live Gmail login for{' '}
-                  <span className="font-semibold">{ADMIN_EMAILS[0] ?? PROFILE.email}</span>.
-                </p>
-              </div>
+              <button
+                type="button"
+                onClick={() => setSetupPromptError(true)}
+                className="w-full py-3.5 px-5 rounded-xl bg-[#FF014F] hover:bg-[#D90042] text-white text-[14px] font-semibold shadow-[0_8px_22px_rgba(255,1,79,0.28)] inline-flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <ShieldCheck className="w-4 h-4" />
+                <span>Verify with Google ({ADMIN_EMAILS[0] ?? PROFILE.email})</span>
+              </button>
+
+              {setupPromptError && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-[#C81E3A]/30 bg-[#FFF1F2] dark:bg-[#230E16] p-3.5 text-left text-[12px] text-[#9F1239] dark:text-[#FDA4AF]"
+                >
+                  <p className="font-bold">Google OAuth needs your Firebase keys in .env</p>
+                  <p className="mt-1">
+                    Paste <code>VITE_FIREBASE_API_KEY</code>,{' '}
+                    <code>VITE_FIREBASE_AUTH_DOMAIN</code>,{' '}
+                    <code>VITE_FIREBASE_PROJECT_ID</code>, and{' '}
+                    <code>VITE_FIREBASE_APP_ID</code> from Firebase Console into{' '}
+                    <code>Akhil-Antony/.env</code> and restart <code>npm run dev</code>.
+                  </p>
+                </div>
+              )}
+
               <button
                 type="button"
                 onClick={() => setLocalPreviewMode(true)}
-                className="w-full py-3.5 px-5 rounded-xl bg-[#FF014F] hover:bg-[#D90042] text-white text-[14px] font-semibold shadow-[0_8px_22px_rgba(255,1,79,0.28)] inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="surface-btn w-full py-2.5 px-4 rounded-xl text-[13px] font-semibold text-[#3C3E41] dark:text-[#D4D4D8] cursor-pointer"
               >
-                <span>Preview Client Enquiries (Local Mode)</span>
+                Preview Local Enquiries (Before Firebase Setup)
               </button>
             </div>
           )}
