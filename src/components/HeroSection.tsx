@@ -134,7 +134,7 @@ function AiToolButtons({
       className={
         layout === 'vertical'
           ? 'flex flex-col items-stretch gap-2'
-          : 'flex flex-wrap items-center justify-center gap-2.5'
+          : 'grid grid-cols-2 sm:grid-cols-3 gap-2.5 w-full max-w-md'
       }
     >
       {AI_TOOLS.map((tool) => (
@@ -144,7 +144,9 @@ function AiToolButtons({
           onClick={onResumeJump}
           title={tool.title}
           aria-label={`${tool.name} — view AI workflow skills`}
-          className="surface-card-hover px-3 py-2 rounded-xl inline-flex items-center gap-2 cursor-pointer min-h-[38px]"
+          className={`surface-card-hover px-3 py-2 rounded-xl inline-flex items-center gap-2 cursor-pointer min-h-[38px] ${
+            layout === 'wrap' ? 'justify-center w-full' : ''
+          }`}
         >
           <span className={`shrink-0 ${tool.colorClass}`}>{tool.icon}</span>
           <span className="text-[12px] font-semibold text-[#1E2125] dark:text-[#F8FAFC] whitespace-nowrap">
@@ -485,12 +487,12 @@ export function HeroSection({
             </div>
           </div>
 
-          {/* Single-Line Action Row Below the Editorial Centerpiece */}
-          <div className="relative z-30 mt-7 flex flex-wrap lg:flex-nowrap items-center justify-center gap-3">
+          {/* Single-Line Action Row (equal-width grid on mobile & tablet) */}
+          <div className="relative z-30 mt-7 grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-nowrap lg:items-center lg:justify-center gap-3 w-full max-w-xl lg:max-w-none lg:w-auto">
             <button
               type="button"
               onClick={onServicesClick}
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#FF014F] text-white text-[13.5px] font-semibold shadow-[0_8px_20px_rgba(255,1,79,0.22)] hover:bg-[#D90042] transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[44px]"
+              className="w-full lg:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#FF014F] text-white text-[13.5px] font-semibold shadow-[0_8px_20px_rgba(255,1,79,0.22)] hover:bg-[#D90042] transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[44px]"
             >
               <span>Explore Services</span>
               <ArrowDownRight className="w-4 h-4" />
@@ -500,7 +502,7 @@ export function HeroSection({
                 key={btn.id}
                 type="button"
                 onClick={() => onContactClick(btn.subject)}
-                className="surface-card-hover inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-[13.5px] font-semibold text-[#1E2125] dark:text-[#F8FAFC] hover:text-[#FF014F] dark:hover:text-[#FF4D88] cursor-pointer whitespace-nowrap shrink-0 min-h-[44px]"
+                className="w-full lg:w-auto surface-card-hover inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-[13.5px] font-semibold text-[#1E2125] dark:text-[#F8FAFC] hover:text-[#FF014F] dark:hover:text-[#FF4D88] cursor-pointer whitespace-nowrap shrink-0 min-h-[44px]"
               >
                 {btn.icon === 'layers' && (
                   <Layers aria-hidden="true" className="w-4 h-4 text-[#FF014F]" />

@@ -27,11 +27,11 @@ export function HomeCtaSection({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 shrink-0">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-center gap-4 w-full lg:w-auto shrink-0">
             <button
               type="button"
               onClick={onContactClick}
-              className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-lg bg-[#FF014F] text-white text-[14px] font-semibold shadow-[0_8px_20px_rgba(255,1,79,0.22)] hover:bg-[#D90042] transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[44px]"
+              className="w-full lg:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-lg bg-[#FF014F] text-white text-[14px] font-semibold shadow-[0_8px_20px_rgba(255,1,79,0.22)] hover:bg-[#D90042] transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[44px]"
             >
               <Mail className="w-4 h-4" />
               <span>Start a Project</span>
@@ -39,7 +39,7 @@ export function HomeCtaSection({
             <button
               type="button"
               onClick={onServicesClick}
-              className="surface-btn inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-lg text-[14px] font-semibold text-[#1E2125] dark:text-[#F8FAFC] cursor-pointer whitespace-nowrap shrink-0 min-h-[44px]"
+              className="w-full lg:w-auto surface-btn inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-lg text-[14px] font-semibold text-[#1E2125] dark:text-[#F8FAFC] cursor-pointer whitespace-nowrap shrink-0 min-h-[44px]"
             >
               <span>Browse All Services</span>
               <ArrowRight className="w-4 h-4" />

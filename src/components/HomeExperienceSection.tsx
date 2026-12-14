@@ -38,11 +38,11 @@ export function HomeExperienceSection({
               </p>
             </div>
 
-            <div className="mt-7 flex flex-wrap items-center gap-4">
+            <div className="mt-7 grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center gap-4 w-full lg:w-auto">
               <button
                 type="button"
                 onClick={onResumeClick}
-                className="surface-btn inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg text-[14px] font-semibold text-[#FF014F] cursor-pointer whitespace-nowrap shrink-0 min-h-[44px]"
+                className="w-full lg:w-auto surface-btn inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg text-[14px] font-semibold text-[#FF014F] cursor-pointer whitespace-nowrap shrink-0 min-h-[44px]"
               >
                 <span>View Full Resume</span>
                 <ArrowRight className="w-4 h-4" />
@@ -50,7 +50,7 @@ export function HomeExperienceSection({
               <a
                 href={PROFILE.resumePdfUrl}
                 download="Akhil_CA_Resume.pdf"
-                className="surface-btn inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg text-[14px] font-semibold text-[#1E2125] dark:text-[#F8FAFC] whitespace-nowrap shrink-0 min-h-[44px]"
+                className="w-full lg:w-auto surface-btn inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg text-[14px] font-semibold text-[#1E2125] dark:text-[#F8FAFC] whitespace-nowrap shrink-0 min-h-[44px]"
               >
                 <Download className="w-4 h-4" />
                 <span>Download CV</span>

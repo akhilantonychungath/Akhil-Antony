@@ -303,11 +303,11 @@ export function AboutSection({ onContactClick }: AboutSectionProps) {
                 ))}
               </div>
 
-              <div className="flex flex-wrap items-center gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 lg:flex lg:flex-wrap lg:items-center gap-4 w-full lg:w-auto">
                 <button
                   type="button"
                   onClick={onContactClick}
-                  className="inline-flex items-center justify-center px-6 py-3.5 rounded-lg bg-[#FF014F] text-white text-[14px] font-semibold shadow-[0_8px_20px_rgba(255,1,79,0.22)] hover:bg-[#D90042] transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[44px]"
+                  className="w-full lg:w-auto inline-flex items-center justify-center px-6 py-3.5 rounded-lg bg-[#FF014F] text-white text-[14px] font-semibold shadow-[0_8px_20px_rgba(255,1,79,0.22)] hover:bg-[#D90042] transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[44px]"
                 >
                   Get In Touch
                 </button>
@@ -315,7 +315,7 @@ export function AboutSection({ onContactClick }: AboutSectionProps) {
                   href={PROFILE.socials.linkedin}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="surface-btn inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg text-[14px] font-semibold text-[#1E2125] dark:text-[#F8FAFC] whitespace-nowrap shrink-0 min-h-[44px]"
+                  className="w-full lg:w-auto surface-btn inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg text-[14px] font-semibold text-[#1E2125] dark:text-[#F8FAFC] whitespace-nowrap shrink-0 min-h-[44px]"
                 >
                   <span>LinkedIn Profile</span>
                   <ArrowUpRight className="w-4 h-4" />
@@ -323,7 +323,7 @@ export function AboutSection({ onContactClick }: AboutSectionProps) {
                 <a
                   href={PROFILE.resumePdfUrl}
                   download="Akhil_CA_Resume.pdf"
-                  className="surface-btn inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg text-[14px] font-semibold text-[#1E2125] dark:text-[#F8FAFC] whitespace-nowrap shrink-0 min-h-[44px]"
+                  className="w-full lg:w-auto surface-btn inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg text-[14px] font-semibold text-[#1E2125] dark:text-[#F8FAFC] whitespace-nowrap shrink-0 min-h-[44px]"
                 >
                   <Download className="w-4 h-4" />
                   <span>Download CV</span>

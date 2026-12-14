@@ -38,11 +38,11 @@ export function NotFoundSection({
             The page or link you tried to visit doesn&apos;t exist or may have been moved. Return to the Hello! page or jump to services or contact below.
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+          <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 lg:flex lg:flex-wrap lg:items-center lg:justify-center gap-4 w-full lg:w-auto">
             <button
               type="button"
               onClick={onHomeClick}
-              className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-lg bg-[#FF014F] text-white text-[14px] font-semibold shadow-[0_8px_20px_rgba(255,1,79,0.22)] hover:bg-[#D90042] transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[44px]"
+              className="w-full lg:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-lg bg-[#FF014F] text-white text-[14px] font-semibold shadow-[0_8px_20px_rgba(255,1,79,0.22)] hover:bg-[#D90042] transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[44px]"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Back to Hello!</span>
@@ -51,7 +51,7 @@ export function NotFoundSection({
             <button
               type="button"
               onClick={onServicesClick}
-              className="surface-btn inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg text-[14px] font-semibold text-[#1E2125] dark:text-[#F8FAFC] cursor-pointer whitespace-nowrap shrink-0 min-h-[44px]"
+              className="w-full lg:w-auto surface-btn inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg text-[14px] font-semibold text-[#1E2125] dark:text-[#F8FAFC] cursor-pointer whitespace-nowrap shrink-0 min-h-[44px]"
             >
               <Layers className="w-4 h-4" />
               <span>Explore Services</span>
@@ -60,7 +60,7 @@ export function NotFoundSection({
             <button
               type="button"
               onClick={onContactClick}
-              className="surface-btn inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg text-[14px] font-semibold text-[#1E2125] dark:text-[#F8FAFC] cursor-pointer whitespace-nowrap shrink-0 min-h-[44px]"
+              className="w-full lg:w-auto surface-btn inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg text-[14px] font-semibold text-[#1E2125] dark:text-[#F8FAFC] cursor-pointer whitespace-nowrap shrink-0 min-h-[44px]"
             >
               <Mail className="w-4 h-4" />
               <span>Contact Me</span>
