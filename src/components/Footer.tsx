@@ -95,6 +95,21 @@ export function Footer({ activePage, onNavigate }: FooterProps) {
             >
               {PROFILE.instagramHandle}
             </a>
+            <span aria-hidden="true" className="mx-2">·</span>
+            <a
+              href="#admin"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('admin');
+              }}
+              className={`transition-colors ${
+                activePage === 'admin'
+                  ? 'text-[#FF014F] font-semibold'
+                  : 'hover:text-[#FF014F]'
+              }`}
+            >
+              Admin
+            </a>
           </p>
         </div>
       </footer>
@@ -104,7 +119,7 @@ export function Footer({ activePage, onNavigate }: FooterProps) {
         type="button"
         onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
         aria-label="Back to top"
-        className={`surface-btn fixed bottom-6 right-6 z-30 w-12 h-12 rounded-full flex items-center justify-center text-[#FF014F] cursor-pointer transition-opacity duration-200 ${
+        className={`surface-btn fixed bottom-24 right-6 z-30 w-12 h-12 rounded-full flex items-center justify-center text-[#FF014F] cursor-pointer transition-opacity duration-200 ${
           showTop ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
       >

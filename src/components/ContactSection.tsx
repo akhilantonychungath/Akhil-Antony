@@ -12,6 +12,7 @@ import {
   Send,
 } from 'lucide-react';
 import { PROFILE } from '../data/portfolioData';
+import { createLead } from '../services/leadsService';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
 interface ContactSectionProps {
@@ -288,6 +289,7 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
   const [submitError, setSubmitError] = useState('');
   const [needsActivation, setNeedsActivation] = useState(false);
   const [submittedInquiry, setSubmittedInquiry] = useState<FormState | null>(null);
+  const [savedStorage, setSavedStorage] = useState<'firebase' | 'local_preview' | null>(null);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
 
@@ -391,79 +393,46 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
     const web3FormsKey = import.meta.env.VITE_WEB3FORMS_ACCESS_KEY?.trim();
 
     try {
+      const leadResult = await createLead({
+        name: form.name.trim(),
+        email: form.email.trim(),
+        phone: fullPhone,
+        subject: form.subject.trim(),
+        message: form.message.trim(),
+        source: 'contact_form',
+      });
+
       if (web3FormsKey) {
-        const response = await fetch('https://api.web3forms.com/submit', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-          },
-          body: JSON.stringify({
-            access_key: web3FormsKey,
-            from_name: form.name.trim(),
-            name: form.name.trim(),
-            email: form.email.trim(),
-            replyto: form.email.trim(),
-            phone: fullPhone || 'Not provided',
-            subject: `[Portfolio Inquiry] ${form.subject.trim()}`,
-            message: form.message.trim(),
-          }),
-        });
-
-        const data = (await response.json().catch(() => null)) as
-          | { success?: boolean; message?: string }
-          | null;
-
-        if (!response.ok || !data?.success) {
-          throw new Error(
-            data?.message || 'Unable to send directly right now. Please try your email app below.',
-          );
-        }
-      } else {
-        const response = await fetch(
-          `https://formsubmit.co/ajax/${encodeURIComponent(PROFILE.email)}`,
-          {
+        try {
+          await fetch('https://api.web3forms.com/submit', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
               Accept: 'application/json',
             },
             body: JSON.stringify({
+              access_key: web3FormsKey,
+              from_name: form.name.trim(),
               name: form.name.trim(),
               email: form.email.trim(),
-              _replyto: form.email.trim(),
+              replyto: form.email.trim(),
               phone: fullPhone || 'Not provided',
-              _subject: `[Portfolio Inquiry] ${form.subject.trim()}`,
-              subject: form.subject.trim(),
+              subject: `[Portfolio Inquiry] ${form.subject.trim()}`,
               message: form.message.trim(),
-              _captcha: 'false',
-              _url: 'https://akhilantony.in/contact',
-              _template: 'table',
             }),
-          },
-        );
-
-        const data = (await response.json().catch(() => null)) as
-          | { success?: boolean | string; message?: string }
-          | null;
-
-        if (!response.ok || data?.success === false || data?.success === 'false') {
-          const messageText = data?.message ?? '';
-          if (/activat|confirm/i.test(messageText)) {
-            setNeedsActivation(true);
-          }
-          throw new Error(
-            messageText || 'Unable to send directly right now. Please try your email app below.',
-          );
+          });
+        } catch {
+          // Email forwarding is secondary; lead is already stored in database
         }
       }
 
+      setSavedStorage(leadResult.storage);
       setSubmittedInquiry({ ...form });
     } catch (err) {
       setSubmitError(
         err instanceof Error && err.message
           ? err.message
-          : 'Could not reach the mail service. You can send immediately via your email app below.',
+          : 'Could not save your message right now. You can send immediately via your email app below.',
       );
     } finally {
       setIsSubmitting(false);
@@ -472,6 +441,7 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
 
   const handleReset = () => {
     setSubmittedInquiry(null);
+    setSavedStorage(null);
     setSubmitError('');
     setNeedsActivation(false);
     setForm({
@@ -664,8 +634,16 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
                   <CheckCircle2 className="w-7 h-7" />
                 </div>
                 <h3 className="mt-6 text-2xl font-extrabold text-[#1E2125] dark:text-[#F8FAFC]">
-                  Message Sent
+                  Message Sent &amp; Saved
                 </h3>
+                {savedStorage && (
+                  <span className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-semibold bg-[#15803D]/10 text-[#15803D] dark:bg-[#22C55E]/15 dark:text-[#4ADE80]">
+                    <Check className="w-3.5 h-3.5" />
+                    {savedStorage === 'firebase'
+                      ? 'Stored in Firebase Leads'
+                      : 'Saved in Local Preview Leads'}
+                  </span>
+                )}
                 <p className="mt-2.5 text-[15px] leading-[1.7] text-[#3C3E41] dark:text-[#D4D4D8] max-w-lg">
                   Thank you, <span className="font-semibold text-[#1E2125] dark:text-[#F8FAFC]">{submittedInquiry.name}</span>. Your message regarding{' '}
                   <span className="font-semibold text-[#1E2125] dark:text-[#F8FAFC]">&ldquo;{submittedInquiry.subject}&rdquo;</span> has been sent to{' '}

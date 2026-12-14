@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Menu, Moon, Phone, Sun, X } from 'lucide-react';
+import { Loader2, Menu, Moon, Phone, ShieldCheck, Sun, X } from 'lucide-react';
 import type { PageId, ThemeMode } from '../App';
 import { PROFILE } from '../data/portfolioData';
 import { WhatsAppIcon } from './WhatsAppIcon';
@@ -8,6 +8,9 @@ interface NavbarProps {
   activePage: PageId;
   onNavigate: (page: PageId) => void;
   onHireClick: () => void;
+  onAdminClick: () => void;
+  isAdminLoggedIn: boolean;
+  isAdminChecking: boolean;
   theme: ThemeMode;
   onToggleTheme: () => void;
 }
@@ -24,6 +27,9 @@ export function Navbar({
   activePage,
   onNavigate,
   onHireClick,
+  onAdminClick,
+  isAdminLoggedIn,
+  isAdminChecking,
   theme,
   onToggleTheme,
 }: NavbarProps) {
@@ -31,6 +37,10 @@ export function Navbar({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [avatarError, setAvatarError] = useState(false);
   const isDark = theme === 'dark';
+
+  const visibleLinks = isAdminLoggedIn
+    ? [...NAV_LINKS, { id: 'admin' as PageId, label: 'Leads' }]
+    : NAV_LINKS;
 
   useEffect(() => {
     const onScroll = () => {
@@ -97,7 +107,7 @@ export function Navbar({
             aria-label="Primary navigation"
             className="hidden lg:flex items-center gap-5 xl:gap-7 text-[13px] font-medium tracking-[0.04em] text-[#3C3E41] dark:text-[#D4D4D8]"
           >
-            {NAV_LINKS.map((link) => {
+            {visibleLinks.map((link) => {
               const isActive = activePage === link.id;
               return (
                 <a
@@ -186,6 +196,37 @@ export function Navbar({
             </a>
             <button
               type="button"
+              onClick={onAdminClick}
+              disabled={isAdminChecking}
+              title={
+                isAdminLoggedIn
+                  ? `Signed in as ${PROFILE.email} — Open Client Leads`
+                  : `Admin login (${PROFILE.email})`
+              }
+              aria-current={activePage === 'admin' ? 'page' : undefined}
+              className={`hidden sm:inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-[12px] font-semibold transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer min-h-[42px] ${
+                activePage === 'admin'
+                  ? 'bg-[#FF014F] text-white shadow-[4px_8px_18px_rgba(255,1,79,0.25)]'
+                  : 'surface-btn text-[#1E2125] dark:text-[#F8FAFC]'
+              }`}
+            >
+              {isAdminChecking ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <ShieldCheck
+                  className={`w-3.5 h-3.5 ${
+                    activePage === 'admin'
+                      ? 'text-white'
+                      : isAdminLoggedIn
+                        ? 'text-[#16A34A] dark:text-[#22C55E]'
+                        : 'text-[#FF014F]'
+                  }`}
+                />
+              )}
+              <span>Admin</span>
+            </button>
+            <button
+              type="button"
               onClick={onHireClick}
               aria-current={activePage === 'contact' ? 'page' : undefined}
               className={`hidden sm:inline-flex items-center justify-center px-5 py-2.5 rounded-lg text-[13px] font-semibold transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer min-h-[42px] ${
@@ -238,7 +279,7 @@ export function Navbar({
                 {PROFILE.availability}
               </p>
               <nav className="mt-6 flex flex-col gap-2" aria-label="Mobile links">
-                {NAV_LINKS.map((link) => {
+                {visibleLinks.map((link) => {
                   const isActive = activePage === link.id;
                   return (
                     <a
@@ -261,16 +302,40 @@ export function Navbar({
                 })}
               </nav>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                setMobileOpen(false);
-                onHireClick();
-              }}
-              className="w-full py-3.5 px-5 rounded-lg bg-[#FF014F] text-white text-sm font-semibold hover:bg-[#D90042] transition-colors cursor-pointer min-h-[44px]"
-            >
-              Contact Me
-            </button>
+            <div className="space-y-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  onAdminClick();
+                }}
+                disabled={isAdminChecking}
+                className="surface-btn w-full py-3 px-4 rounded-lg text-sm font-semibold text-[#1E2125] dark:text-[#F8FAFC] inline-flex items-center justify-center gap-2 cursor-pointer min-h-[44px]"
+              >
+                {isAdminChecking ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <ShieldCheck
+                    className={`w-4 h-4 ${
+                      isAdminLoggedIn
+                        ? 'text-[#16A34A] dark:text-[#22C55E]'
+                        : 'text-[#FF014F]'
+                    }`}
+                  />
+                )}
+                <span>{isAdminLoggedIn ? 'Admin · Leads' : 'Admin Login'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  onHireClick();
+                }}
+                className="w-full py-3.5 px-5 rounded-lg bg-[#FF014F] text-white text-sm font-semibold hover:bg-[#D90042] transition-colors cursor-pointer min-h-[44px]"
+              >
+                Contact Me
+              </button>
+            </div>
           </div>
         </div>
       )}

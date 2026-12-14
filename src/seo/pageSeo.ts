@@ -53,6 +53,12 @@ export const PAGE_SEO: Record<PageId, PageSeoConfig> = {
     robots: DEFAULT_ROBOTS,
     path: '/contact',
   },
+  admin: {
+    title: 'Admin Leads Portal | Akhil Antony',
+    description: 'Admin dashboard for managing portfolio and chatbot leads.',
+    robots: 'noindex, nofollow',
+    path: '/admin',
+  },
   'not-found': {
     title: '404 — Page Not Found | Akhil Antony',
     description:

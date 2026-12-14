@@ -1,0 +1,177 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // This security rules file assumes the following data structures:
+    //
+    // Collection: leads
+    // Document ID: auto-generated leadId
+    // Fields:
+    //   - name: string (required, 1..120 chars, immutable) - visitor full name
+    //   - email: string (required, valid email, 3..254 chars, immutable) - visitor email
+    //   - phone: string (required, 0..30 chars, immutable) - formatted phone or empty string
+    //   - subject: string (required, 1..200 chars, immutable) - inquiry subject
+    //   - message: string (required, 1..5000 chars, immutable) - inquiry details
+    //   - source: string (required, 'contact_form' | 'chatbot', immutable) - lead origin
+    //   - status: string (required, 'new' | 'contacted' | 'qualified' | 'archived'; must be 'new' on create)
+    //   - notes: string (required, 0..5000 chars; must be '' on create) - admin internal notes
+    //   - createdAt: timestamp (required, must equal request.time on create, immutable)
+    //   - updatedAt: timestamp (required, must equal request.time on create and update)
+    //   - chatTranscript: string (optional, 0..20000 chars, immutable) - chatbot conversation transcript
+    //   - createdAtMs: int (optional, > 0, immutable) - client epoch milliseconds fallback
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request comes from an authenticated user
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user is the verified portfolio admin
+    function isAdmin() {
+      return isAuthenticated() &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email == 'akhilantonychungath@gmail.com';
+    }
+
+    // Validate required fields exist on the incoming document
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate the incoming document contains only allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate string length bounds
+    function validStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string &&
+             request.resource.data[field].size() >= minLen &&
+             request.resource.data[field].size() <= maxLen;
+    }
+
+    // Validate email format and length
+    function isValidEmail(email) {
+      return email is string &&
+             email.size() >= 3 &&
+             email.size() <= 254 &&
+             email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // Validate optional string field if present
+    function isValidOptionalString(field, minLen, maxLen) {
+      return !(field in request.resource.data) ||
+             (request.resource.data[field] is string &&
+              request.resource.data[field].size() >= minLen &&
+              request.resource.data[field].size() <= maxLen);
+    }
+
+    // Ensure immutable fields have not changed on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    // Validate complete lead document schema, types, and bounds (used in both create and update)
+    function isValidLead(data) {
+      return hasRequiredFields([
+               'name',
+               'email',
+               'phone',
+               'subject',
+               'message',
+               'source',
+               'status',
+               'notes',
+               'createdAt',
+               'updatedAt'
+             ]) &&
+             hasOnlyAllowedFields([
+               'name',
+               'email',
+               'phone',
+               'subject',
+               'message',
+               'source',
+               'status',
+               'notes',
+               'createdAt',
+               'updatedAt',
+               'chatTranscript',
+               'createdAtMs'
+             ]) &&
+             validStringLength('name', 1, 120) &&
+             isValidEmail(data.email) &&
+             validStringLength('phone', 0, 30) &&
+             validStringLength('subject', 1, 200) &&
+             validStringLength('message', 1, 5000) &&
+             data.source in ['contact_form', 'chatbot'] &&
+             data.status in ['new', 'contacted', 'qualified', 'archived'] &&
+             validStringLength('notes', 0, 5000) &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp &&
+             isValidOptionalString('chatTranscript', 0, 20000) &&
+             (!('createdAtMs' in data) || (data.createdAtMs is int && data.createdAtMs > 0));
+    }
+
+    // ===============================================================
+    // Default Deny All Collections & Subcollections
+    // ===============================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ===============================================================
+    // Portfolio Leads Collection (/leads/{leadId})
+    // ===============================================================
+    match /leads/{leadId} {
+      // Only the verified portfolio admin can read (get & list) leads containing visitor PII
+      allow read: if isAdmin();
+
+      // Public visitors (unauthenticated or authenticated) may submit a new lead
+      // strictly matching the schema, initialized to 'new' status, empty notes, and server time
+      allow create: if isValidLead(request.resource.data) &&
+                       request.resource.data.status == 'new' &&
+                       request.resource.data.notes == '' &&
+                       request.resource.data.createdAt == request.time &&
+                       request.resource.data.updatedAt == request.time;
+
+      // Only the verified portfolio admin can update lead status, notes, and updatedAt
+      allow update: if isAdmin() &&
+                       isValidLead(request.resource.data) &&
+                       request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                         'status',
+                         'notes',
+                         'updatedAt'
+                       ]) &&
+                       areImmutableFieldsUnchanged([
+                         'name',
+                         'email',
+                         'phone',
+                         'subject',
+                         'message',
+                         'source',
+                         'chatTranscript',
+                         'createdAt',
+                         'createdAtMs'
+                       ]) &&
+                       request.resource.data.updatedAt == request.time;
+
+      // Only the verified portfolio admin can delete leads
+      allow delete: if isAdmin();
+    }
+  }
+}
