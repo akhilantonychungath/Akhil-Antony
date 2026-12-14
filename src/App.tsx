@@ -21,10 +21,11 @@ import { PortfolioChatbot } from './components/PortfolioChatbot';
 import { ResumeSection } from './components/ResumeSection';
 import { ServicesSection } from './components/ServicesSection';
 import { StudentProjectsSection } from './components/StudentProjectsSection';
+import { ValuePackagesSection } from './components/ValuePackagesSection';
 import {
   auth,
   googleProvider,
-  isAuthorizedAdminEmail,
+  isAuthorizedAdminUser,
   isFirebaseConfigured,
 } from './lib/firebase';
 import { applyPageSeo } from './seo/pageSeo';
@@ -100,9 +101,7 @@ export default function App() {
   const [isAdminSigningIn, setIsAdminSigningIn] = useState(false);
 
   const isAdminLoggedIn =
-    isFirebaseConfigured &&
-    Boolean(adminUser) &&
-    isAuthorizedAdminEmail(adminUser?.email);
+    isFirebaseConfigured && isAuthorizedAdminUser(adminUser);
 
   useEffect(() => {
     if (!isFirebaseConfigured || !auth) {
@@ -170,25 +169,25 @@ export default function App() {
   };
 
   const handleAdminGoogleSignIn = async () => {
-    if (!auth) {
-      navigateToPage('admin');
-      return;
-    }
     setAdminAuthError('');
     setIsAdminSigningIn(true);
     try {
-      const result = await signInWithPopup(auth, googleProvider);
-      if (isAuthorizedAdminEmail(result.user?.email)) {
-        navigateToPage('admin');
-      } else {
-        navigateToPage('admin');
-      }
+      await signInWithPopup(auth, googleProvider);
+      navigateToPage('admin');
     } catch (err) {
       const msg =
         err instanceof Error ? err.message : 'Unable to sign in with Google.';
-      if (msg.includes('unauthorized-domain')) {
+      if (msg.includes('popup-closed-by-user') || msg.includes('cancelled-popup-request')) {
         setAdminAuthError(
-          'This domain is not authorized in Firebase Auth. Add your hostname (e.g. localhost) under Firebase Console -> Authentication -> Settings -> Authorized domains.',
+          'Google sign-in popup was closed. Click "Sign in with Google" below to try again.',
+        );
+      } else if (msg.includes('popup-blocked')) {
+        setAdminAuthError(
+          'Your browser blocked the Google sign-in popup. Please allow popups and try again.',
+        );
+      } else if (msg.includes('unauthorized-domain')) {
+        setAdminAuthError(
+          'This domain is not authorized in Firebase Auth. Please authorize this domain in Firebase Console.',
         );
       } else {
         setAdminAuthError(msg);
@@ -248,6 +247,11 @@ export default function App() {
               onServicesClick={() => navigateToPage('services')}
               onSelectService={(serviceTitle) =>
                 navigateToContact(`Service Inquiry: ${serviceTitle}`)
+              }
+            />
+            <ValuePackagesSection
+              onSelectPackage={(packageSubject) =>
+                navigateToContact(packageSubject)
               }
             />
             <HomeExperienceSection

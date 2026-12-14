@@ -3,6 +3,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  limit,
   onSnapshot,
   orderBy,
   query,
@@ -11,10 +12,32 @@ import {
   updateDoc,
   type DocumentData,
 } from 'firebase/firestore';
-import { db, isFirebaseConfigured } from '../lib/firebase';
+import {
+  auth,
+  buildFirestoreErrorInfo,
+  db,
+  handleFirestoreError,
+  isAuthorizedAdminUser,
+  OperationType,
+} from '../lib/firebase';
 
 export type LeadStatus = 'new' | 'contacted' | 'qualified' | 'archived';
 export type LeadSource = 'contact_form' | 'chatbot';
+
+export const LEAD_CONSTRAINTS = {
+  nameMin: 1,
+  nameMax: 120,
+  emailMin: 3,
+  emailMax: 254,
+  emailPattern: /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/,
+  phoneMax: 30,
+  subjectMin: 1,
+  subjectMax: 200,
+  messageMin: 1,
+  messageMax: 5000,
+  notesMax: 5000,
+  chatTranscriptMax: 20000,
+} as const;
 
 export interface LeadInput {
   name: string;
@@ -43,12 +66,11 @@ export interface LeadRecord {
 
 export interface CreateLeadResult {
   id: string;
-  storage: 'firebase' | 'local_preview';
+  storage: 'firebase';
 }
 
 const LEADS_COLLECTION = 'leads';
-const LOCAL_STORAGE_KEY = 'akhil_portfolio_leads_v1';
-const LOCAL_EVENT_NAME = 'akhil-leads-updated';
+const LEADS_QUERY_LIMIT = 200;
 
 function toMillis(value: unknown, fallback: number): number {
   if (value instanceof Timestamp) return value.toMillis();
@@ -83,7 +105,10 @@ function normalizeSource(value: unknown): LeadSource {
 function mapFirestoreLead(id: string, data: DocumentData): LeadRecord {
   const now = Date.now();
   const createdAtMs = toMillis(data.createdAt, toMillis(data.createdAtMs, now));
-  const updatedAtMs = toMillis(data.updatedAt, toMillis(data.updatedAtMs, createdAtMs));
+  const updatedAtMs = toMillis(
+    data.updatedAt,
+    toMillis(data.updatedAtMs, createdAtMs),
+  );
 
   return {
     id,
@@ -95,142 +120,158 @@ function mapFirestoreLead(id: string, data: DocumentData): LeadRecord {
     source: normalizeSource(data.source),
     status: normalizeStatus(data.status),
     notes: String(data.notes ?? ''),
-    chatTranscript: data.chatTranscript ? String(data.chatTranscript) : undefined,
+    chatTranscript: data.chatTranscript
+      ? String(data.chatTranscript)
+      : undefined,
     createdAtMs,
     updatedAtMs,
   };
 }
 
-function readLocalLeads(): LeadRecord[] {
-  if (typeof window === 'undefined') return [];
+export function extractFriendlyFirestoreError(err: unknown, fallback: string): string {
+  if (!(err instanceof Error)) return fallback;
   try {
-    const raw = window.localStorage.getItem(LOCAL_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as LeadRecord[];
-    if (!Array.isArray(parsed)) return [];
-    return parsed.sort((a, b) => b.createdAtMs - a.createdAtMs);
+    const parsed = JSON.parse(err.message) as { error?: string };
+    if (parsed?.error) {
+      if (parsed.error.toLowerCase().includes('permission')) {
+        return 'Permission denied. Please sign in with the authorized admin Gmail account.';
+      }
+      if (parsed.error.toLowerCase().includes('quota exceeded')) {
+        return 'Firestore daily quota exceeded. Quota resets at midnight Pacific time.';
+      }
+      return parsed.error;
+    }
   } catch {
-    return [];
+    // Not structured JSON
   }
-}
-
-function writeLocalLeads(leads: LeadRecord[]): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(leads));
-    window.dispatchEvent(new CustomEvent(LOCAL_EVENT_NAME));
-  } catch {
-    // Ignore localStorage quota/restriction errors
-  }
+  return err.message || fallback;
 }
 
 export async function createLead(input: LeadInput): Promise<CreateLeadResult> {
-  const payload = {
-    name: input.name.trim(),
-    email: input.email.trim(),
-    phone: (input.phone ?? '').trim(),
-    subject: input.subject.trim() || 'Portfolio Inquiry',
-    message: input.message.trim(),
-    source: input.source,
-    status: 'new' as LeadStatus,
-    notes: '',
-    ...(input.chatTranscript?.trim()
-      ? { chatTranscript: input.chatTranscript.trim() }
-      : {}),
-  };
+  const name = input.name.trim().slice(0, LEAD_CONSTRAINTS.nameMax);
+  const email = input.email.trim().slice(0, LEAD_CONSTRAINTS.emailMax);
+  const phone = (input.phone ?? '').trim().slice(0, LEAD_CONSTRAINTS.phoneMax);
+  const subject = (input.subject.trim() || 'Portfolio Inquiry').slice(
+    0,
+    LEAD_CONSTRAINTS.subjectMax,
+  );
+  const message = input.message.trim().slice(0, LEAD_CONSTRAINTS.messageMax);
+  const chatTranscript = input.chatTranscript
+    ?.trim()
+    .slice(0, LEAD_CONSTRAINTS.chatTranscriptMax);
 
-  if (isFirebaseConfigured && db) {
-    const docRef = await addDoc(collection(db, LEADS_COLLECTION), {
-      ...payload,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-      createdAtMs: Date.now(),
-    });
-    return { id: docRef.id, storage: 'firebase' };
+  if (name.length < LEAD_CONSTRAINTS.nameMin) {
+    throw new Error('Please enter your name.');
+  }
+  if (
+    email.length < LEAD_CONSTRAINTS.emailMin ||
+    !LEAD_CONSTRAINTS.emailPattern.test(email)
+  ) {
+    throw new Error('Please enter a valid email address.');
+  }
+  if (message.length < LEAD_CONSTRAINTS.messageMin) {
+    throw new Error('Please enter a message.');
   }
 
-  const now = Date.now();
-  const id = `local-${now}-${Math.random().toString(36).slice(2, 7)}`;
-  const nextLead: LeadRecord = {
-    id,
-    ...payload,
-    createdAtMs: now,
-    updatedAtMs: now,
+  const payload = {
+    name,
+    email,
+    phone,
+    subject,
+    message,
+    source: normalizeSource(input.source),
+    status: 'new' as LeadStatus,
+    notes: '',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+    createdAtMs: Date.now(),
+    ...(chatTranscript ? { chatTranscript } : {}),
   };
-  const existing = readLocalLeads();
-  writeLocalLeads([nextLead, ...existing]);
-  return { id, storage: 'local_preview' };
+
+  try {
+    const docRef = await addDoc(collection(db, LEADS_COLLECTION), payload);
+    return { id: docRef.id, storage: 'firebase' };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, LEADS_COLLECTION);
+  }
 }
 
 export function subscribeToLeads(
   onData: (leads: LeadRecord[]) => void,
   onError: (message: string) => void,
-  useLocalPreview = false,
 ): () => void {
-  if (!useLocalPreview && isFirebaseConfigured && db) {
-    const leadsQuery = query(
-      collection(db, LEADS_COLLECTION),
-      orderBy('createdAt', 'desc'),
-    );
-
-    return onSnapshot(
-      leadsQuery,
-      (snapshot) => {
-        const items = snapshot.docs.map((docSnap) =>
-          mapFirestoreLead(docSnap.id, docSnap.data()),
-        );
-        onData(items);
-      },
-      (err) => {
-        onError(
-          err.message ||
-            'Unable to read leads from Firestore. Check your Firestore rules and admin email.',
-        );
-      },
-    );
+  if (!isAuthorizedAdminUser(auth.currentUser)) {
+    onError('Only the verified admin Gmail account can access leads.');
+    return () => {};
   }
 
-  const emitLocal = () => onData(readLocalLeads());
-  emitLocal();
+  const leadsQuery = query(
+    collection(db, LEADS_COLLECTION),
+    orderBy('createdAt', 'desc'),
+    limit(LEADS_QUERY_LIMIT),
+  );
 
-  if (typeof window === 'undefined') return () => {};
-  const onStorage = (e: StorageEvent) => {
-    if (e.key === LOCAL_STORAGE_KEY) emitLocal();
-  };
-  window.addEventListener(LOCAL_EVENT_NAME, emitLocal);
-  window.addEventListener('storage', onStorage);
-  return () => {
-    window.removeEventListener(LOCAL_EVENT_NAME, emitLocal);
-    window.removeEventListener('storage', onStorage);
-  };
+  return onSnapshot(
+    leadsQuery,
+    (snapshot) => {
+      const items = snapshot.docs.map((docSnap) =>
+        mapFirestoreLead(docSnap.id, docSnap.data()),
+      );
+      onData(items);
+    },
+    (error) => {
+      const errInfo = buildFirestoreErrorInfo(
+        error,
+        OperationType.LIST,
+        LEADS_COLLECTION,
+      );
+      console.error('Firestore Error: ', JSON.stringify(errInfo));
+      onError(
+        extractFriendlyFirestoreError(
+          new Error(JSON.stringify(errInfo)),
+          'Unable to read leads from Firestore. Please verify you are signed in with your admin Gmail.',
+        ),
+      );
+    },
+  );
 }
 
 export async function updateLead(
   id: string,
   patch: Partial<Pick<LeadRecord, 'status' | 'notes'>>,
-  useLocalPreview = false,
 ): Promise<void> {
-  if (!useLocalPreview && isFirebaseConfigured && db) {
-    await updateDoc(doc(db, LEADS_COLLECTION, id), {
-      ...patch,
-      updatedAt: serverTimestamp(),
-    });
-    return;
+  if (!isAuthorizedAdminUser(auth.currentUser)) {
+    throw new Error('Only the verified admin Gmail account can update leads.');
   }
 
-  const leads = readLocalLeads();
-  const updated = leads.map((lead) =>
-    lead.id === id ? { ...lead, ...patch, updatedAtMs: Date.now() } : lead,
-  );
-  writeLocalLeads(updated);
+  const sanitizedPatch: Record<string, unknown> = {
+    updatedAt: serverTimestamp(),
+  };
+
+  if (patch.status !== undefined) {
+    sanitizedPatch.status = normalizeStatus(patch.status);
+  }
+  if (patch.notes !== undefined) {
+    sanitizedPatch.notes = patch.notes.slice(0, LEAD_CONSTRAINTS.notesMax);
+  }
+
+  const docPath = `${LEADS_COLLECTION}/${id}`;
+  try {
+    await updateDoc(doc(db, LEADS_COLLECTION, id), sanitizedPatch);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, docPath);
+  }
 }
 
-export async function deleteLead(id: string, useLocalPreview = false): Promise<void> {
-  if (!useLocalPreview && isFirebaseConfigured && db) {
-    await deleteDoc(doc(db, LEADS_COLLECTION, id));
-    return;
+export async function deleteLead(id: string): Promise<void> {
+  if (!isAuthorizedAdminUser(auth.currentUser)) {
+    throw new Error('Only the verified admin Gmail account can delete leads.');
   }
 
-  const leads = readLocalLeads();
-  writeLocalLeads(leads.filter((lead) => lead.id !== id));
+  const docPath = `${LEADS_COLLECTION}/${id}`;
+  try {
+    await deleteDoc(doc(db, LEADS_COLLECTION, id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, docPath);
+  }
 }

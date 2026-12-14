@@ -215,6 +215,76 @@ export const SERVICES: ServiceItem[] = [
   },
 ];
 
+export interface ServicePackage {
+  id: string;
+  name: string;
+  tagline: string;
+  priceInr: string;
+  priceUsd: string;
+  timeline: string;
+  description: string;
+  features: string[];
+  ctaLabel: string;
+  isBestValue?: boolean;
+}
+
+export const SERVICE_PACKAGES: ServicePackage[] = [
+  {
+    id: 'starter-student',
+    name: 'Starter & Portfolio',
+    tagline: 'Portfolios · Landing Pages · Student Projects',
+    priceInr: '₹12,000',
+    priceUsd: '$199',
+    timeline: '1–2 Weeks',
+    description:
+      'A crisp, fast-loading website or academic web application built with clean code, responsive layouts, and clear documentation.',
+    features: [
+      'Custom responsive UI layout crafted in Figma',
+      'React, Next.js, or Tailwind CSS implementation',
+      'Mobile-first polish & foundational SEO setup',
+      'Clean repository handover & live deployment',
+    ],
+    ctaLabel: 'Choose Starter',
+  },
+  {
+    id: 'growth-best-value',
+    name: 'Growth Web App & Store',
+    tagline: 'Best Value · Most Chosen by Clients',
+    priceInr: '₹28,000',
+    priceUsd: '$499',
+    timeline: '2–4 Weeks',
+    description:
+      'Complete design-to-code delivery for commercial websites, dynamic React/Next.js apps, or conversion-ready Shopify storefronts.',
+    features: [
+      'Full UI/UX system & interactive Figma prototype',
+      'Custom React / Next.js web app or Shopify store',
+      'Firebase / REST API & lead capture integration',
+      'Performance, Core Web Vitals & SEO optimization',
+      '30 days of post-launch support & refinements',
+    ],
+    ctaLabel: 'Choose Best Value',
+    isBestValue: true,
+  },
+  {
+    id: 'custom-product',
+    name: 'Custom Product Suite',
+    tagline: 'SaaS Dashboards · Multi-Role Portals',
+    priceInr: '₹55,000',
+    priceUsd: '$999',
+    timeline: '4–8 Weeks',
+    description:
+      'End-to-end product management and frontend engineering for multi-role SaaS platforms, analytics portals, and complex workflows.',
+    features: [
+      'Product architecture, UX flows & design system',
+      'Scalable TypeScript, React & Next.js frontend',
+      'Admin dashboards, role-based auth & data views',
+      'Cross-browser QA & production launch support',
+      'Priority iteration sprints after release',
+    ],
+    ctaLabel: 'Request Custom Scope',
+  },
+];
+
 export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
   {
     id: 'serene-mental-health-system',

@@ -1,0 +1,97 @@
+{
+  "entities": {
+    "Lead": {
+      "title": "Lead",
+      "description": "An inquiry submitted by a portfolio visitor through the contact form or AI chatbot.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Full name of the visitor submitting the inquiry.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Contact email address of the visitor.",
+          "minLength": 3,
+          "maxLength": 254,
+          "pattern": "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"
+        },
+        "phone": {
+          "type": "string",
+          "description": "Optional formatted phone number or empty string.",
+          "minLength": 0,
+          "maxLength": 30
+        },
+        "subject": {
+          "type": "string",
+          "description": "Inquiry subject or topic.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "message": {
+          "type": "string",
+          "description": "Detailed message describing the project or question.",
+          "minLength": 1,
+          "maxLength": 5000
+        },
+        "source": {
+          "type": "string",
+          "description": "Origin channel where the lead was captured.",
+          "enum": ["contact_form", "chatbot"]
+        },
+        "status": {
+          "type": "string",
+          "description": "Admin workflow status of the lead.",
+          "enum": ["new", "contacted", "qualified", "archived"]
+        },
+        "notes": {
+          "type": "string",
+          "description": "Internal admin notes on follow-up and pricing.",
+          "minLength": 0,
+          "maxLength": 5000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the lead was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the lead was last updated."
+        },
+        "chatTranscript": {
+          "type": "string",
+          "description": "Optional conversation transcript when captured via the AI chatbot.",
+          "minLength": 0,
+          "maxLength": 20000
+        },
+        "createdAtMs": {
+          "type": "integer",
+          "description": "Optional client epoch millisecond fallback timestamp."
+        }
+      },
+      "required": [
+        "name",
+        "email",
+        "phone",
+        "subject",
+        "message",
+        "source",
+        "status",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/leads/{leadId}": {
+      "schema": { "$ref": "#/entities/Lead" },
+      "description": "Portfolio inquiries submitted by visitors. Write-only create for visitors; read, update, and delete restricted exclusively to the verified admin Gmail account."
+    }
+  }
+}

@@ -24,13 +24,15 @@ import {
 } from 'lucide-react';
 import { PROFILE } from '../data/portfolioData';
 import {
-  ADMIN_EMAILS,
+  ADMIN_EMAIL,
+  firebaseDatabaseId,
   firebaseProjectId,
-  isAuthorizedAdminEmail,
-  isFirebaseConfigured,
+  isAuthorizedAdminUser,
 } from '../lib/firebase';
 import {
   deleteLead,
+  extractFriendlyFirestoreError,
+  LEAD_CONSTRAINTS,
   subscribeToLeads,
   updateLead,
   type LeadRecord,
@@ -141,9 +143,6 @@ export function AdminSection({
   onGoogleSignIn,
   onSignOut,
 }: AdminSectionProps) {
-  const [localPreviewMode, setLocalPreviewMode] = useState<boolean>(false);
-  const [setupPromptError, setSetupPromptError] = useState(false);
-
   const [activeTab, setActiveTab] = useState<AdminMenuTab>('leads');
   const [leads, setLeads] = useState<LeadRecord[]>([]);
   const [leadsLoading, setLeadsLoading] = useState(true);
@@ -160,15 +159,7 @@ export function AdminSection({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
 
-  const canAccessDashboard =
-    localPreviewMode ||
-    (isFirebaseConfigured && Boolean(user) && isAuthorizedAdminEmail(user?.email));
-
-  useEffect(() => {
-    if (isFirebaseConfigured && user && isAuthorizedAdminEmail(user.email)) {
-      setLocalPreviewMode(false);
-    }
-  }, [user]);
+  const canAccessDashboard = !authLoading && isAuthorizedAdminUser(user);
 
   useEffect(() => {
     if (!canAccessDashboard) {
@@ -189,11 +180,10 @@ export function AdminSection({
         setLeadsError(message);
         setLeadsLoading(false);
       },
-      localPreviewMode,
     );
 
     return () => unsubscribe();
-  }, [canAccessDashboard, localPreviewMode]);
+  }, [canAccessDashboard, user?.uid]);
 
   const filteredLeads = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -242,17 +232,17 @@ export function AdminSection({
   }, [leads]);
 
   const handleSignOut = () => {
-    setLocalPreviewMode(false);
     onSignOut();
   };
 
   const handleStatusChange = async (leadId: string, nextStatus: LeadStatus) => {
     setUpdatingStatusId(leadId);
+    setLeadsError('');
     try {
-      await updateLead(leadId, { status: nextStatus }, localPreviewMode);
+      await updateLead(leadId, { status: nextStatus });
     } catch (err) {
       setLeadsError(
-        err instanceof Error ? err.message : 'Failed to update lead status.',
+        extractFriendlyFirestoreError(err, 'Failed to update lead status.'),
       );
     } finally {
       setUpdatingStatusId(null);
@@ -263,13 +253,14 @@ export function AdminSection({
     if (!selectedLead) return;
     setIsSavingNote(true);
     setNoteSavedFeedback(false);
+    setLeadsError('');
     try {
-      await updateLead(selectedLead.id, { notes: noteDraft }, localPreviewMode);
+      await updateLead(selectedLead.id, { notes: noteDraft });
       setNoteSavedFeedback(true);
       window.setTimeout(() => setNoteSavedFeedback(false), 2000);
     } catch (err) {
       setLeadsError(
-        err instanceof Error ? err.message : 'Failed to save notes.',
+        extractFriendlyFirestoreError(err, 'Failed to save notes.'),
       );
     } finally {
       setIsSavingNote(false);
@@ -277,15 +268,16 @@ export function AdminSection({
   };
 
   const handleDeleteLead = async (leadId: string) => {
+    setLeadsError('');
     try {
-      await deleteLead(leadId, localPreviewMode);
+      await deleteLead(leadId);
       setConfirmDeleteId(null);
       if (selectedLeadId === leadId) {
         setSelectedLeadId(null);
       }
     } catch (err) {
       setLeadsError(
-        err instanceof Error ? err.message : 'Failed to delete lead.',
+        extractFriendlyFirestoreError(err, 'Failed to delete lead.'),
       );
     }
   };
@@ -305,7 +297,7 @@ export function AdminSection({
   }
 
   // Signed-in with unauthorized Google account
-  if (isFirebaseConfigured && user && !isAuthorizedAdminEmail(user.email) && !localPreviewMode) {
+  if (user && !isAuthorizedAdminUser(user)) {
     return (
       <section className="py-20 px-5 sm:px-8">
         <div className="max-w-lg mx-auto surface-card rounded-2xl p-8 text-center">
@@ -313,15 +305,18 @@ export function AdminSection({
             <ShieldAlert className="w-7 h-7" />
           </div>
           <h1 className="mt-5 text-2xl font-extrabold text-[#1E2125] dark:text-[#F8FAFC]">
-            Unauthorized Admin Account
+            Access Denied
           </h1>
           <p className="mt-2.5 text-[14px] leading-relaxed text-[#64707D] dark:text-[#A1A1AA]">
             Signed in as{' '}
             <span className="font-semibold text-[#1E2125] dark:text-[#F8FAFC]">
-              {user.email}
+              {user.email ?? 'Unknown account'}
             </span>
-            . Only authorized admin emails ({ADMIN_EMAILS.join(', ')}) can view
-            leads.
+            . This admin panel is restricted exclusively to{' '}
+            <span className="font-semibold text-[#1E2125] dark:text-[#F8FAFC]">
+              {ADMIN_EMAIL}
+            </span>
+            .
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <button
@@ -345,7 +340,7 @@ export function AdminSection({
     );
   }
 
-  // Not signed in (when Firebase IS configured)
+  // Not signed in
   if (!canAccessDashboard) {
     return (
       <section className="py-20 px-5 sm:px-8">
@@ -354,17 +349,17 @@ export function AdminSection({
             <ShieldCheck className="w-7 h-7" />
           </div>
           <p className="mt-4 text-[12px] font-bold uppercase tracking-[0.14em] text-[#FF014F]">
-            Google Verification Required
+            Admin Only
           </p>
           <h1 className="mt-2 text-2xl sm:text-3xl font-extrabold text-[#1E2125] dark:text-[#F8FAFC]">
-            Verify Admin Gmail
+            Sign in with Admin Gmail
           </h1>
           <p className="mt-2.5 text-[14px] leading-relaxed text-[#64707D] dark:text-[#A1A1AA]">
-            Sign in and verify with Google (
+            Sign in with Google using{' '}
             <span className="font-semibold text-[#1E2125] dark:text-[#F8FAFC]">
-              {ADMIN_EMAILS[0] ?? PROFILE.email}
-            </span>
-            ) to unlock the Leads menu and view client enquiries.
+              {ADMIN_EMAIL}
+            </span>{' '}
+            to access client leads and inquiries.
           </p>
 
           {authError && (
@@ -377,58 +372,24 @@ export function AdminSection({
             </div>
           )}
 
-          {isFirebaseConfigured ? (
-            <button
-              type="button"
-              onClick={onGoogleSignIn}
-              disabled={isSigningIn}
-              className="mt-6 w-full py-3.5 px-5 rounded-xl bg-[#FF014F] hover:bg-[#D90042] disabled:opacity-60 text-white text-[14px] font-semibold shadow-[0_8px_22px_rgba(255,1,79,0.28)] inline-flex items-center justify-center gap-2.5 cursor-pointer"
-            >
-              {isSigningIn ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Verifying with Google...</span>
-                </>
-              ) : (
-                <span>Verify with Google ({ADMIN_EMAILS[0] ?? PROFILE.email})</span>
-              )}
-            </button>
-          ) : (
-            <div className="mt-6 space-y-3">
-              <button
-                type="button"
-                onClick={() => setSetupPromptError(true)}
-                className="w-full py-3.5 px-5 rounded-xl bg-[#FF014F] hover:bg-[#D90042] text-white text-[14px] font-semibold shadow-[0_8px_22px_rgba(255,1,79,0.28)] inline-flex items-center justify-center gap-2 cursor-pointer"
-              >
+          <button
+            type="button"
+            onClick={onGoogleSignIn}
+            disabled={isSigningIn}
+            className="mt-6 w-full py-3.5 px-5 rounded-xl bg-[#FF014F] hover:bg-[#D90042] disabled:opacity-60 text-white text-[14px] font-semibold shadow-[0_8px_22px_rgba(255,1,79,0.28)] inline-flex items-center justify-center gap-2.5 cursor-pointer"
+          >
+            {isSigningIn ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Signing in with Google...</span>
+              </>
+            ) : (
+              <>
                 <ShieldCheck className="w-4 h-4" />
-                <span>Verify with Google ({ADMIN_EMAILS[0] ?? PROFILE.email})</span>
-              </button>
-
-              {setupPromptError && (
-                <div
-                  role="alert"
-                  className="rounded-xl border border-[#C81E3A]/30 bg-[#FFF1F2] dark:bg-[#230E16] p-3.5 text-left text-[12px] text-[#9F1239] dark:text-[#FDA4AF]"
-                >
-                  <p className="font-bold">Google OAuth needs your Firebase keys in .env</p>
-                  <p className="mt-1">
-                    Paste <code>VITE_FIREBASE_API_KEY</code>,{' '}
-                    <code>VITE_FIREBASE_AUTH_DOMAIN</code>,{' '}
-                    <code>VITE_FIREBASE_PROJECT_ID</code>, and{' '}
-                    <code>VITE_FIREBASE_APP_ID</code> from Firebase Console into{' '}
-                    <code>Akhil-Antony/.env</code> and restart <code>npm run dev</code>.
-                  </p>
-                </div>
-              )}
-
-              <button
-                type="button"
-                onClick={() => setLocalPreviewMode(true)}
-                className="surface-btn w-full py-2.5 px-4 rounded-xl text-[13px] font-semibold text-[#3C3E41] dark:text-[#D4D4D8] cursor-pointer"
-              >
-                Preview Local Enquiries (Before Firebase Setup)
-              </button>
-            </div>
-          )}
+                <span>Sign in with Google</span>
+              </>
+            )}
+          </button>
 
           <button
             type="button"
@@ -446,32 +407,6 @@ export function AdminSection({
   return (
     <section className="py-8 sm:py-12 px-4 sm:px-8 lg:px-12 xl:px-16">
       <div className="max-w-7xl mx-auto">
-        {/* Top Banner when running in local preview mode */}
-        {!isFirebaseConfigured && (
-          <div className="mb-6 rounded-2xl border border-amber-500/35 bg-amber-500/10 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-start gap-3">
-              <Database className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-              <div className="text-[13px] text-[#3C3E41] dark:text-[#E4E4E7]">
-                <p className="font-bold text-[#1E2125] dark:text-[#F8FAFC]">
-                  Local Preview Mode — Connect Firebase Console to sync across devices
-                </p>
-                <p className="mt-0.5 text-[#64707D] dark:text-[#A1A1AA]">
-                  Add your <code className="font-semibold">VITE_FIREBASE_*</code>{' '}
-                  keys from Firebase Console into <code className="font-semibold">.env</code>{' '}
-                  to switch Leads &amp; Google Sign-In to live Cloud Firestore.
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setActiveTab('firebase')}
-              className="shrink-0 px-3.5 py-2 rounded-lg bg-amber-500 text-white text-[12px] font-semibold hover:bg-amber-600 cursor-pointer"
-            >
-              View Setup Guide
-            </button>
-          </div>
-        )}
-
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left Sidebar Menu */}
           <aside className="lg:col-span-3 surface-card rounded-2xl p-5 space-y-5">
@@ -484,7 +419,7 @@ export function AdminSection({
                   {PROFILE.name}
                 </h1>
                 <p className="text-[12px] text-[#64707D] dark:text-[#A1A1AA] truncate">
-                  {user?.email ?? 'Local Preview Admin'}
+                  {user?.email}
                 </p>
               </div>
             </div>
@@ -537,7 +472,7 @@ export function AdminSection({
                 }`}
               >
                 <Settings className="w-4 h-4" />
-                <span>Firebase Setup</span>
+                <span>Security &amp; Access</span>
               </button>
             </nav>
 
@@ -877,6 +812,7 @@ export function AdminSection({
                           <textarea
                             id="admin-lead-notes"
                             rows={3}
+                            maxLength={LEAD_CONSTRAINTS.notesMax}
                             value={noteDraft}
                             onChange={(e) => setNoteDraft(e.target.value)}
                             placeholder="Add follow-up notes, quoted price, or next steps..."
@@ -989,62 +925,54 @@ export function AdminSection({
               </div>
             )}
 
-            {/* FIREBASE SETUP GUIDE VIEW */}
+            {/* SECURITY & ACCESS VIEW */}
             {activeTab === 'firebase' && (
               <div className="surface-card rounded-2xl p-6 sm:p-8 space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h2 className="text-xl font-extrabold text-[#1E2125] dark:text-[#F8FAFC]">
-                      Firebase Console Configuration
+                      Firebase &amp; Admin Access
                     </h2>
                     <p className="text-[13px] text-[#64707D] dark:text-[#A1A1AA] mt-0.5">
-                      Connect your Firebase Console project to store Contact &amp; Chatbot leads in Cloud Firestore.
+                      Cloud Firestore leads storage and Google account access controls.
                     </p>
                   </div>
                   <a
-                    href="https://console.firebase.google.com/"
+                    href={`https://console.firebase.google.com/project/${firebaseProjectId}/firestore/databases/${firebaseDatabaseId}/data`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="surface-btn px-4 py-2 rounded-xl text-[13px] font-semibold text-[#FF014F] inline-flex items-center gap-1.5"
                   >
-                    <span>Open Firebase Console</span>
+                    <Database className="w-3.5 h-3.5" />
+                    <span>Open Firestore</span>
                     <ExternalLink className="w-3.5 h-3.5" />
                   </a>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[13px]">
                   <div className="rounded-xl bg-white/75 dark:bg-[#101018] border border-[#DCE1E7] dark:border-white/10 p-4">
-                    <p className="text-[#64707D] dark:text-[#A1A1AA]">Firestore Status</p>
-                    <p className="mt-1 font-bold text-[#1E2125] dark:text-[#F8FAFC]">
-                      {isFirebaseConfigured
-                        ? `Connected (${firebaseProjectId})`
-                        : 'Not Configured (Local Preview Mode)'}
+                    <p className="text-[#64707D] dark:text-[#A1A1AA]">Firebase Project</p>
+                    <p className="mt-1 font-bold text-[#1E2125] dark:text-[#F8FAFC] break-all">
+                      {firebaseProjectId}
                     </p>
                   </div>
                   <div className="rounded-xl bg-white/75 dark:bg-[#101018] border border-[#DCE1E7] dark:border-white/10 p-4">
-                    <p className="text-[#64707D] dark:text-[#A1A1AA]">Authorized Admin Emails</p>
+                    <p className="text-[#64707D] dark:text-[#A1A1AA]">Authorized Admin Gmail</p>
                     <p className="mt-1 font-bold text-[#1E2125] dark:text-[#F8FAFC] break-all">
-                      {ADMIN_EMAILS.join(', ')}
+                      {ADMIN_EMAIL}
                     </p>
                   </div>
                 </div>
 
-                <ol className="list-decimal pl-5 space-y-2.5 text-[14px] leading-relaxed text-[#3C3E41] dark:text-[#D4D4D8]">
-                  <li>
-                    In <strong>Firebase Console</strong>, create a project and register a <strong>Web App</strong>.
-                  </li>
-                  <li>
-                    Enable <strong>Authentication → Sign-in method → Google</strong> and add your domain (e.g.{' '}
-                    <code>localhost</code> or your production domain) under <strong>Authorized domains</strong>.
-                  </li>
-                  <li>
-                    Enable <strong>Firestore Database</strong> and publish the included{' '}
-                    <code>firestore.rules</code> file so visitors can submit leads while only your admin email can read/update/delete them.
-                  </li>
-                  <li>
-                    Copy the Firebase SDK keys into a <code>.env</code> file (see <code>.env.example</code>) and restart the dev server / rebuild.
-                  </li>
-                </ol>
+                <div className="rounded-xl bg-white/75 dark:bg-[#101018] border border-[#DCE1E7] dark:border-white/10 p-4 text-[13px] leading-relaxed text-[#3C3E41] dark:text-[#D4D4D8] space-y-2">
+                  <p className="font-semibold text-[#1E2125] dark:text-[#F8FAFC]">
+                    Server-side &amp; Client-side Protection
+                  </p>
+                  <p>
+                    Both Firebase Authentication and Cloud Firestore Security Rules enforce that only a verified Google sign-in matching{' '}
+                    <strong>{ADMIN_EMAIL}</strong> can read, update, or delete leads. Visitors can only submit new inquiries.
+                  </p>
+                </div>
               </div>
             )}
           </div>

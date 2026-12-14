@@ -5,20 +5,18 @@ import {
   GoogleAuthProvider,
   setPersistence,
   type Auth,
+  type User,
 } from 'firebase/auth';
-import { getFirestore, type Firestore } from 'firebase/firestore';
-import { PROFILE } from '../data/portfolioData';
+import {
+  doc,
+  getDocFromServer,
+  getFirestore,
+  type Firestore,
+} from 'firebase/firestore';
+import firebaseConfig from '../../firebase-applet-config.json';
 
-const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY?.trim() || '',
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN?.trim() || '',
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID?.trim() || '',
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET?.trim() || '',
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID?.trim() || '',
-  appId: import.meta.env.VITE_FIREBASE_APP_ID?.trim() || '',
-};
-
-const databaseId = import.meta.env.VITE_FIREBASE_DATABASE_ID?.trim() || '';
+export const ADMIN_EMAIL = 'akhilantonychungath@gmail.com';
+export const ADMIN_EMAILS: string[] = [ADMIN_EMAIL];
 
 export const isFirebaseConfigured = Boolean(
   firebaseConfig.apiKey &&
@@ -27,37 +25,111 @@ export const isFirebaseConfigured = Boolean(
     firebaseConfig.appId,
 );
 
-let app: FirebaseApp | null = null;
-let auth: Auth | null = null;
-let db: Firestore | null = null;
+const app: FirebaseApp =
+  getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 
-if (isFirebaseConfigured) {
-  app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
-  auth = getAuth(app);
-  void setPersistence(auth, browserSessionPersistence).catch(() => {
-    // Fallback to default Firebase persistence if session persistence is restricted
-  });
-  db = databaseId ? getFirestore(app, databaseId) : getFirestore(app);
+const auth: Auth = getAuth(app);
+void setPersistence(auth, browserSessionPersistence).catch(() => {
+  // Fallback to default Firebase persistence if session persistence is restricted
+});
+
+const db: Firestore = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+
+async function testConnection(): Promise<void> {
+  try {
+    await getDocFromServer(doc(db, 'test', 'connection'));
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message.includes('the client is offline')
+    ) {
+      console.error('Please check your Firebase configuration.');
+    }
+  }
 }
-
-export const ADMIN_EMAILS: string[] = (
-  import.meta.env.VITE_ADMIN_EMAILS?.trim() || PROFILE.email
-)
-  .split(',')
-  .map((email) => email.trim().toLowerCase())
-  .filter(Boolean);
+void testConnection();
 
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({
   prompt: 'select_account',
-  ...(ADMIN_EMAILS.length === 1 ? { login_hint: ADMIN_EMAILS[0] } : {}),
+  login_hint: ADMIN_EMAIL,
 });
 
-export function isAuthorizedAdminEmail(email: string | null | undefined): boolean {
+export function isAuthorizedAdminEmail(
+  email: string | null | undefined,
+): boolean {
   if (!email) return false;
-  return ADMIN_EMAILS.includes(email.trim().toLowerCase());
+  return email.trim().toLowerCase() === ADMIN_EMAIL;
+}
+
+export function isAuthorizedAdminUser(
+  user: Pick<User, 'email' | 'emailVerified'> | null | undefined,
+): boolean {
+  if (!user || user.emailVerified !== true) return false;
+  return isAuthorizedAdminEmail(user.email);
+}
+
+export enum OperationType {
+  CREATE = 'create',
+  UPDATE = 'update',
+  DELETE = 'delete',
+  LIST = 'list',
+  GET = 'get',
+  WRITE = 'write',
+}
+
+export interface FirestoreErrorInfo {
+  error: string;
+  operationType: OperationType;
+  path: string | null;
+  authInfo: {
+    userId?: string | null;
+    email?: string | null;
+    emailVerified?: boolean | null;
+    isAnonymous?: boolean | null;
+    tenantId?: string | null;
+    providerInfo?: {
+      providerId?: string | null;
+      email?: string | null;
+    }[];
+  };
+}
+
+export function buildFirestoreErrorInfo(
+  error: unknown,
+  operationType: OperationType,
+  path: string | null,
+): FirestoreErrorInfo {
+  return {
+    error: error instanceof Error ? error.message : String(error),
+    authInfo: {
+      userId: auth.currentUser?.uid,
+      email: auth.currentUser?.email,
+      emailVerified: auth.currentUser?.emailVerified,
+      isAnonymous: auth.currentUser?.isAnonymous,
+      tenantId: auth.currentUser?.tenantId,
+      providerInfo:
+        auth.currentUser?.providerData?.map((provider) => ({
+          providerId: provider.providerId,
+          email: provider.email,
+        })) || [],
+    },
+    operationType,
+    path,
+  };
+}
+
+export function handleFirestoreError(
+  error: unknown,
+  operationType: OperationType,
+  path: string | null,
+): never {
+  const errInfo = buildFirestoreErrorInfo(error, operationType, path);
+  console.error('Firestore Error: ', JSON.stringify(errInfo));
+  throw new Error(JSON.stringify(errInfo));
 }
 
 export const firebaseProjectId = firebaseConfig.projectId;
+export const firebaseDatabaseId = firebaseConfig.firestoreDatabaseId;
 
 export { app, auth, db };

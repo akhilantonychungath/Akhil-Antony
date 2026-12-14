@@ -4,90 +4,55 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // ===============================================================
-    // Assumed Data Model
+    // Global Default Deny Safety Net
     // ===============================================================
-    //
-    // This security rules file assumes the following data structures:
-    //
-    // Collection: leads
-    // Document ID: auto-generated leadId
-    // Fields:
-    //   - name: string (required, 1..120 chars, immutable) - visitor full name
-    //   - email: string (required, valid email, 3..254 chars, immutable) - visitor email
-    //   - phone: string (required, 0..30 chars, immutable) - formatted phone or empty string
-    //   - subject: string (required, 1..200 chars, immutable) - inquiry subject
-    //   - message: string (required, 1..5000 chars, immutable) - inquiry details
-    //   - source: string (required, 'contact_form' | 'chatbot', immutable) - lead origin
-    //   - status: string (required, 'new' | 'contacted' | 'qualified' | 'archived'; must be 'new' on create)
-    //   - notes: string (required, 0..5000 chars; must be '' on create) - admin internal notes
-    //   - createdAt: timestamp (required, must equal request.time on create, immutable)
-    //   - updatedAt: timestamp (required, must equal request.time on create and update)
-    //   - chatTranscript: string (optional, 0..20000 chars, immutable) - chatbot conversation transcript
-    //   - createdAtMs: int (optional, > 0, immutable) - client epoch milliseconds fallback
-    //
-    // ===============================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
 
     // ===============================================================
-    // Helper Functions
+    // Hardened Global Helpers
     // ===============================================================
+    function isValidId(id) {
+      return id is string &&
+             id.size() >= 1 &&
+             id.size() <= 128 &&
+             id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
 
-    // Check if the request comes from an authenticated user
-    function isAuthenticated() {
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
       return request.auth != null;
     }
 
-    // Check if the authenticated user is the verified portfolio admin
+    // Exclusive verified admin Gmail check (akhilantonychungath@gmail.com)
     function isAdmin() {
-      return isAuthenticated() &&
+      return isSignedIn() &&
              request.auth.token.email_verified == true &&
-             request.auth.token.email == 'akhilantonychungath@gmail.com';
+             request.auth.token.email is string &&
+             request.auth.token.email.lower() == 'akhilantonychungath@gmail.com';
     }
 
-    // Validate required fields exist on the incoming document
-    function hasRequiredFields(fields) {
-      return request.resource.data.keys().hasAll(fields);
-    }
-
-    // Validate the incoming document contains only allowed fields
-    function hasOnlyAllowedFields(fields) {
-      return request.resource.data.keys().hasOnly(fields);
-    }
-
-    // Validate string length bounds
-    function validStringLength(field, minLen, maxLen) {
-      return request.resource.data[field] is string &&
-             request.resource.data[field].size() >= minLen &&
-             request.resource.data[field].size() <= maxLen;
-    }
-
-    // Validate email format and length
     function isValidEmail(email) {
       return email is string &&
              email.size() >= 3 &&
              email.size() <= 254 &&
-             email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
-    }
-
-    // Validate optional string field if present
-    function isValidOptionalString(field, minLen, maxLen) {
-      return !(field in request.resource.data) ||
-             (request.resource.data[field] is string &&
-              request.resource.data[field].size() >= minLen &&
-              request.resource.data[field].size() <= maxLen);
-    }
-
-    // Ensure immutable fields have not changed on update
-    function areImmutableFieldsUnchanged(fields) {
-      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+             email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');
     }
 
     // ===============================================================
-    // Domain Validators
+    // Validation Blueprint: Lead (/leads/{leadId})
+    // Synchronized verbatim with firebase-blueprint.json
     // ===============================================================
-
-    // Validate complete lead document schema, types, and bounds (used in both create and update)
     function isValidLead(data) {
-      return hasRequiredFields([
+      return data.keys().hasAll([
                'name',
                'email',
                'phone',
@@ -99,7 +64,7 @@ service cloud.firestore {
                'createdAt',
                'updatedAt'
              ]) &&
-             hasOnlyAllowedFields([
+             data.keys().hasOnly([
                'name',
                'email',
                'phone',
@@ -113,65 +78,76 @@ service cloud.firestore {
                'chatTranscript',
                'createdAtMs'
              ]) &&
-             validStringLength('name', 1, 120) &&
+             data.name is string &&
+             data.name.size() >= 1 &&
+             data.name.size() <= 120 &&
              isValidEmail(data.email) &&
-             validStringLength('phone', 0, 30) &&
-             validStringLength('subject', 1, 200) &&
-             validStringLength('message', 1, 5000) &&
+             data.phone is string &&
+             data.phone.size() >= 0 &&
+             data.phone.size() <= 30 &&
+             data.subject is string &&
+             data.subject.size() >= 1 &&
+             data.subject.size() <= 200 &&
+             data.message is string &&
+             data.message.size() >= 1 &&
+             data.message.size() <= 5000 &&
+             data.source is string &&
              data.source in ['contact_form', 'chatbot'] &&
+             data.status is string &&
              data.status in ['new', 'contacted', 'qualified', 'archived'] &&
-             validStringLength('notes', 0, 5000) &&
+             data.notes is string &&
+             data.notes.size() >= 0 &&
+             data.notes.size() <= 5000 &&
              data.createdAt is timestamp &&
              data.updatedAt is timestamp &&
-             isValidOptionalString('chatTranscript', 0, 20000) &&
-             (!('createdAtMs' in data) || (data.createdAtMs is int && data.createdAtMs > 0));
-    }
-
-    // ===============================================================
-    // Default Deny All Collections & Subcollections
-    // ===============================================================
-    match /{document=**} {
-      allow read, write: if false;
+             (!('chatTranscript' in data) ||
+               (data.chatTranscript is string &&
+                data.chatTranscript.size() >= 0 &&
+                data.chatTranscript.size() <= 20000)) &&
+             (!('createdAtMs' in data) ||
+               (data.createdAtMs is int && data.createdAtMs > 0));
     }
 
     // ===============================================================
     // Portfolio Leads Collection (/leads/{leadId})
     // ===============================================================
     match /leads/{leadId} {
-      // Only the verified portfolio admin can read (get & list) leads containing visitor PII
-      allow read: if isAdmin();
+      // Strictly restricted to verified admin Gmail (PII isolation)
+      allow get: if isAdmin() && isValidId(leadId);
+      allow list: if isAdmin();
 
-      // Public visitors (unauthenticated or authenticated) may submit a new lead
-      // strictly matching the schema, initialized to 'new' status, empty notes, and server time
-      allow create: if isValidLead(request.resource.data) &&
-                       request.resource.data.status == 'new' &&
-                       request.resource.data.notes == '' &&
-                       request.resource.data.createdAt == request.time &&
-                       request.resource.data.updatedAt == request.time;
+      // Public visitors may submit new inquiries strictly matching the blueprint
+      allow create: if isValidId(leadId) &&
+                       isValidLead(incoming()) &&
+                       incoming().status == 'new' &&
+                       incoming().notes == '' &&
+                       incoming().createdAt == request.time &&
+                       incoming().updatedAt == request.time;
 
-      // Only the verified portfolio admin can update lead status, notes, and updatedAt
+      // Only the verified admin Gmail can update status, notes, and updatedAt
       allow update: if isAdmin() &&
-                       isValidLead(request.resource.data) &&
-                       request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                       isValidId(leadId) &&
+                       isValidLead(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
                          'status',
                          'notes',
                          'updatedAt'
                        ]) &&
-                       areImmutableFieldsUnchanged([
-                         'name',
-                         'email',
-                         'phone',
-                         'subject',
-                         'message',
-                         'source',
+                       incoming().name == existing().name &&
+                       incoming().email == existing().email &&
+                       incoming().phone == existing().phone &&
+                       incoming().subject == existing().subject &&
+                       incoming().message == existing().message &&
+                       incoming().source == existing().source &&
+                       incoming().createdAt == existing().createdAt &&
+                       !incoming().diff(existing()).affectedKeys().hasAny([
                          'chatTranscript',
-                         'createdAt',
                          'createdAtMs'
                        ]) &&
-                       request.resource.data.updatedAt == request.time;
+                       incoming().updatedAt == request.time;
 
-      // Only the verified portfolio admin can delete leads
-      allow delete: if isAdmin();
+      // Only the verified admin Gmail can delete leads
+      allow delete: if isAdmin() && isValidId(leadId);
     }
   }
 }

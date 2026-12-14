@@ -14,7 +14,11 @@ import {
   askPortfolioAssistant,
   type ChatMessage,
 } from '../services/chatbotService';
-import { createLead } from '../services/leadsService';
+import {
+  createLead,
+  extractFriendlyFirestoreError,
+  LEAD_CONSTRAINTS,
+} from '../services/leadsService';
 
 interface PortfolioChatbotProps {
   onOpenContactPage: () => void;
@@ -91,6 +95,21 @@ export function PortfolioChatbot({ onOpenContactPage }: PortfolioChatbotProps) {
         suggestLeadForm: reply.suggestLeadForm,
       };
       setMessages((prev) => [...prev, assistantMsg]);
+    } catch (err) {
+      const errorText =
+        err instanceof Error && err.message
+          ? err.message
+          : 'Unable to reach the assistant right now. You can still leave your contact details below.';
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `err-${Date.now()}`,
+          role: 'assistant',
+          text: errorText,
+          timestamp: Date.now(),
+          suggestLeadForm: true,
+        },
+      ]);
     } finally {
       setIsThinking(false);
     }
@@ -109,7 +128,7 @@ export function PortfolioChatbot({ onOpenContactPage }: PortfolioChatbotProps) {
       setLeadError('Please enter your name.');
       return;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(leadEmail.trim())) {
+    if (!LEAD_CONSTRAINTS.emailPattern.test(leadEmail.trim())) {
       setLeadError('Please enter a valid email address.');
       return;
     }
@@ -127,7 +146,7 @@ export function PortfolioChatbot({ onOpenContactPage }: PortfolioChatbotProps) {
       .join('\n');
 
     try {
-      const result = await createLead({
+      await createLead({
         name: leadName.trim(),
         email: leadEmail.trim(),
         phone: leadPhone.trim(),
@@ -147,19 +166,16 @@ export function PortfolioChatbot({ onOpenContactPage }: PortfolioChatbotProps) {
         {
           id: `lead-ok-${Date.now()}`,
           role: 'assistant',
-          text: `Thanks! Your inquiry has been saved${
-            result.storage === 'firebase'
-              ? ' to Firebase Leads'
-              : ' in preview Leads'
-          }. ${PROFILE.firstName} will get back to you soon.`,
+          text: `Thanks! Your inquiry has been saved. ${PROFILE.firstName} will get back to you soon.`,
           timestamp: Date.now(),
         },
       ]);
     } catch (err) {
       setLeadError(
-        err instanceof Error && err.message
-          ? err.message
-          : 'Could not save your inquiry right now.',
+        extractFriendlyFirestoreError(
+          err,
+          'Could not save your inquiry right now.',
+        ),
       );
     } finally {
       setIsSavingLead(false);
@@ -233,6 +249,7 @@ export function PortfolioChatbot({ onOpenContactPage }: PortfolioChatbotProps) {
                 </label>
                 <input
                   type="text"
+                  maxLength={LEAD_CONSTRAINTS.nameMax}
                   value={leadName}
                   onChange={(e) => setLeadName(e.target.value)}
                   placeholder="Alex Rivera"
@@ -247,6 +264,7 @@ export function PortfolioChatbot({ onOpenContactPage }: PortfolioChatbotProps) {
                   </label>
                   <input
                     type="email"
+                    maxLength={LEAD_CONSTRAINTS.emailMax}
                     value={leadEmail}
                     onChange={(e) => setLeadEmail(e.target.value)}
                     placeholder="you@email.com"
@@ -259,6 +277,7 @@ export function PortfolioChatbot({ onOpenContactPage }: PortfolioChatbotProps) {
                   </label>
                   <input
                     type="tel"
+                    maxLength={LEAD_CONSTRAINTS.phoneMax}
                     value={leadPhone}
                     onChange={(e) => setLeadPhone(e.target.value)}
                     placeholder="+91 98765 43210"
@@ -273,6 +292,7 @@ export function PortfolioChatbot({ onOpenContactPage }: PortfolioChatbotProps) {
                 </label>
                 <input
                   type="text"
+                  maxLength={LEAD_CONSTRAINTS.subjectMax}
                   value={leadSubject}
                   onChange={(e) => setLeadSubject(e.target.value)}
                   placeholder="Web App, Student Project, Shopify..."
@@ -286,6 +306,7 @@ export function PortfolioChatbot({ onOpenContactPage }: PortfolioChatbotProps) {
                 </label>
                 <textarea
                   rows={3}
+                  maxLength={LEAD_CONSTRAINTS.messageMax}
                   value={leadMessage}
                   onChange={(e) => setLeadMessage(e.target.value)}
                   placeholder="Briefly describe what you'd like to build..."

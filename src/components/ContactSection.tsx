@@ -12,7 +12,11 @@ import {
   Send,
 } from 'lucide-react';
 import { PROFILE } from '../data/portfolioData';
-import { createLead } from '../services/leadsService';
+import {
+  createLead,
+  extractFriendlyFirestoreError,
+  LEAD_CONSTRAINTS,
+} from '../services/leadsService';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
 interface ContactSectionProps {
@@ -289,7 +293,7 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
   const [submitError, setSubmitError] = useState('');
   const [needsActivation, setNeedsActivation] = useState(false);
   const [submittedInquiry, setSubmittedInquiry] = useState<FormState | null>(null);
-  const [savedStorage, setSavedStorage] = useState<'firebase' | 'local_preview' | null>(null);
+  const [savedStorage, setSavedStorage] = useState<'firebase' | null>(null);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
 
@@ -329,7 +333,11 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
       COUNTRY_PHONE_FORMATS[0];
     const phoneDigits = data.phone.replace(/\D/g, '');
 
-    if (!data.name.trim()) nextErrors.name = 'Please enter your name.';
+    if (!data.name.trim()) {
+      nextErrors.name = 'Please enter your name.';
+    } else if (data.name.trim().length > LEAD_CONSTRAINTS.nameMax) {
+      nextErrors.name = `Name must be ${LEAD_CONSTRAINTS.nameMax} characters or fewer.`;
+    }
     if (
       phoneDigits.length > 0 &&
       (phoneDigits.length < country.minDigits || phoneDigits.length > country.maxDigits)
@@ -342,12 +350,21 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
     }
     if (!data.email.trim()) {
       nextErrors.email = 'Please enter your email address.';
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim())) {
+    } else if (
+      data.email.trim().length > LEAD_CONSTRAINTS.emailMax ||
+      !LEAD_CONSTRAINTS.emailPattern.test(data.email.trim())
+    ) {
       nextErrors.email = 'Please enter a valid email address.';
     }
-    if (!data.subject.trim()) nextErrors.subject = 'Please add a short subject.';
+    if (!data.subject.trim()) {
+      nextErrors.subject = 'Please add a short subject.';
+    } else if (data.subject.trim().length > LEAD_CONSTRAINTS.subjectMax) {
+      nextErrors.subject = `Subject must be ${LEAD_CONSTRAINTS.subjectMax} characters or fewer.`;
+    }
     if (data.message.trim().length < 12) {
       nextErrors.message = 'Please include a brief overview (at least 12 characters).';
+    } else if (data.message.trim().length > LEAD_CONSTRAINTS.messageMax) {
+      nextErrors.message = `Message must be ${LEAD_CONSTRAINTS.messageMax} characters or fewer.`;
     }
     return nextErrors;
   };
@@ -430,9 +447,10 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
       setSubmittedInquiry({ ...form });
     } catch (err) {
       setSubmitError(
-        err instanceof Error && err.message
-          ? err.message
-          : 'Could not save your message right now. You can send immediately via your email app below.',
+        extractFriendlyFirestoreError(
+          err,
+          'Could not save your message right now. You can send immediately via your email app below.',
+        ),
       );
     } finally {
       setIsSubmitting(false);
@@ -639,9 +657,7 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
                 {savedStorage && (
                   <span className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-semibold bg-[#15803D]/10 text-[#15803D] dark:bg-[#22C55E]/15 dark:text-[#4ADE80]">
                     <Check className="w-3.5 h-3.5" />
-                    {savedStorage === 'firebase'
-                      ? 'Stored in Firebase Leads'
-                      : 'Saved in Local Preview Leads'}
+                    Saved to Leads
                   </span>
                 )}
                 <p className="mt-2.5 text-[15px] leading-[1.7] text-[#3C3E41] dark:text-[#D4D4D8] max-w-lg">
@@ -691,6 +707,7 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
                       ref={nameInputRef}
                       id="contact-name"
                       type="text"
+                      maxLength={LEAD_CONSTRAINTS.nameMax}
                       value={form.name}
                       onChange={(e) => {
                         setForm({ ...form, name: e.target.value });
@@ -775,6 +792,7 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
                   <input
                     id="contact-email"
                     type="email"
+                    maxLength={LEAD_CONSTRAINTS.emailMax}
                     value={form.email}
                     onChange={(e) => {
                       setForm({ ...form, email: e.target.value });
@@ -801,6 +819,7 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
                   <input
                     id="contact-subject"
                     type="text"
+                    maxLength={LEAD_CONSTRAINTS.subjectMax}
                     value={form.subject}
                     onChange={(e) => {
                       setForm({ ...form, subject: e.target.value });
@@ -827,6 +846,7 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
                   <textarea
                     id="contact-message"
                     rows={5}
+                    maxLength={LEAD_CONSTRAINTS.messageMax}
                     value={form.message}
                     onChange={(e) => {
                       setForm({ ...form, message: e.target.value });
