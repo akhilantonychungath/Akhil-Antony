@@ -286,6 +286,7 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  const [needsActivation, setNeedsActivation] = useState(false);
   const [submittedInquiry, setSubmittedInquiry] = useState<FormState | null>(null);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
@@ -383,39 +384,78 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
 
     setErrors({});
     setSubmitError('');
+    setNeedsActivation(false);
     setIsSubmitting(true);
 
     const fullPhone = formatFullPhone(form);
+    const web3FormsKey = import.meta.env.VITE_WEB3FORMS_ACCESS_KEY?.trim();
+
     try {
-      const response = await fetch(
-        `https://formsubmit.co/ajax/${encodeURIComponent(PROFILE.email)}`,
-        {
+      if (web3FormsKey) {
+        const response = await fetch('https://api.web3forms.com/submit', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             Accept: 'application/json',
           },
           body: JSON.stringify({
+            access_key: web3FormsKey,
+            from_name: form.name.trim(),
             name: form.name.trim(),
             email: form.email.trim(),
-            _replyto: form.email.trim(),
+            replyto: form.email.trim(),
             phone: fullPhone || 'Not provided',
-            _subject: `[Portfolio Inquiry] ${form.subject.trim()}`,
-            subject: form.subject.trim(),
+            subject: `[Portfolio Inquiry] ${form.subject.trim()}`,
             message: form.message.trim(),
-            _template: 'table',
           }),
-        },
-      );
+        });
 
-      const data = (await response.json().catch(() => null)) as
-        | { success?: boolean | string; message?: string }
-        | null;
+        const data = (await response.json().catch(() => null)) as
+          | { success?: boolean; message?: string }
+          | null;
 
-      if (!response.ok || data?.success === false || data?.success === 'false') {
-        throw new Error(
-          data?.message || 'Unable to send directly right now. Please try your email app below.',
+        if (!response.ok || !data?.success) {
+          throw new Error(
+            data?.message || 'Unable to send directly right now. Please try your email app below.',
+          );
+        }
+      } else {
+        const response = await fetch(
+          `https://formsubmit.co/ajax/${encodeURIComponent(PROFILE.email)}`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+            },
+            body: JSON.stringify({
+              name: form.name.trim(),
+              email: form.email.trim(),
+              _replyto: form.email.trim(),
+              phone: fullPhone || 'Not provided',
+              _subject: `[Portfolio Inquiry] ${form.subject.trim()}`,
+              subject: form.subject.trim(),
+              message: form.message.trim(),
+              _captcha: 'false',
+              _url: 'https://akhilantony.in/contact',
+              _template: 'table',
+            }),
+          },
         );
+
+        const data = (await response.json().catch(() => null)) as
+          | { success?: boolean | string; message?: string }
+          | null;
+
+        if (!response.ok || data?.success === false || data?.success === 'false') {
+          const messageText = data?.message ?? '';
+          if (/activat|confirm/i.test(messageText)) {
+            setNeedsActivation(true);
+          }
+          throw new Error(
+            messageText || 'Unable to send directly right now. Please try your email app below.',
+          );
+        }
       }
 
       setSubmittedInquiry({ ...form });
@@ -433,6 +473,7 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
   const handleReset = () => {
     setSubmittedInquiry(null);
     setSubmitError('');
+    setNeedsActivation(false);
     setForm({
       name: '',
       countryCode: selectedCountry.code,
@@ -658,7 +699,8 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
                 </div>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} noValidate className="space-y-5">
+              <div className="space-y-5">
+                <form onSubmit={handleSubmit} noValidate className="space-y-5">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div>
                     <label
@@ -823,25 +865,6 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
                   )}
                 </div>
 
-                {submitError && (
-                  <div
-                    role="alert"
-                    className="rounded-xl border border-[#C81E3A]/30 bg-[#FFF1F2] dark:bg-[#230E16] px-4 py-3.5 text-[13px] text-[#9F1239] dark:text-[#FDA4AF] space-y-2"
-                  >
-                    <p className="flex items-start gap-2 font-medium">
-                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                      <span>{submitError}</span>
-                    </p>
-                    <a
-                      href={buildMailtoHref(form)}
-                      className="inline-flex items-center gap-1.5 font-semibold text-[#FF014F] hover:underline"
-                    >
-                      <Mail className="w-3.5 h-3.5" />
-                      <span>Send directly via Email App ({PROFILE.email})</span>
-                    </a>
-                  </div>
-                )}
-
                 <button
                   type="submit"
                   disabled={isSubmitting}
@@ -860,6 +883,57 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
                   )}
                 </button>
               </form>
+
+              {submitError && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-[#C81E3A]/30 bg-[#FFF1F2] dark:bg-[#230E16] px-4 py-3.5 text-[13px] text-[#9F1239] dark:text-[#FDA4AF] space-y-2.5"
+                >
+                  <p className="flex items-start gap-2 font-medium">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{submitError}</span>
+                  </p>
+                  <div className="flex flex-wrap items-center gap-4">
+                    {needsActivation && (
+                      <form
+                        action={`https://formsubmit.co/${PROFILE.email}`}
+                        method="POST"
+                        target="_blank"
+                        className="inline"
+                      >
+                        <input type="hidden" name="name" value={form.name.trim()} />
+                        <input type="hidden" name="email" value={form.email.trim()} />
+                        <input
+                          type="hidden"
+                          name="phone"
+                          value={formatFullPhone(form) || 'Not provided'}
+                        />
+                        <input
+                          type="hidden"
+                          name="_subject"
+                          value={`[Portfolio Inquiry] ${form.subject.trim()}`}
+                        />
+                        <input type="hidden" name="message" value={form.message.trim()} />
+                        <input type="hidden" name="_captcha" value="false" />
+                        <button
+                          type="submit"
+                          className="inline-flex items-center gap-1.5 font-semibold text-[#FF014F] hover:underline cursor-pointer"
+                        >
+                          <span>Send &amp; Activate Form in New Tab</span>
+                        </button>
+                      </form>
+                    )}
+                    <a
+                      href={buildMailtoHref(form)}
+                      className="inline-flex items-center gap-1.5 font-semibold text-[#FF014F] hover:underline"
+                    >
+                      <Mail className="w-3.5 h-3.5" />
+                      <span>Send directly via Email App ({PROFILE.email})</span>
+                    </a>
+                  </div>
+                </div>
+              )}
+              </div>
             )}
           </div>
         </div>
