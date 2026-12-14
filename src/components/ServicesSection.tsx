@@ -1,36 +1,10 @@
-import {
-  ArrowRight,
-  Briefcase,
-  Check,
-  GraduationCap,
-  Layers,
-  Layout,
-  Palette,
-  ShoppingBag,
-} from 'lucide-react';
-import { SERVICES, type ServiceItem } from '../data/portfolioData';
+import { ArrowRight, Check } from 'lucide-react';
+import { SERVICES } from '../data/portfolioData';
+import { ServiceIcon } from './ServiceIcon';
 
 interface ServicesSectionProps {
   onSelectService: (serviceTitle: string) => void;
-  onNavigatePage?: (page: 'works' | 'students' | 'contact') => void;
-}
-
-function ServiceIcon({ icon }: { icon: ServiceItem['icon'] }) {
-  const iconClass = 'w-7 h-7 text-[#FF014F]';
-  switch (icon) {
-    case 'graduationCap':
-      return <GraduationCap className={iconClass} strokeWidth={1.7} />;
-    case 'briefcase':
-      return <Briefcase className={iconClass} strokeWidth={1.7} />;
-    case 'layout':
-      return <Layout className={iconClass} strokeWidth={1.7} />;
-    case 'palette':
-      return <Palette className={iconClass} strokeWidth={1.7} />;
-    case 'layers':
-      return <Layers className={iconClass} strokeWidth={1.7} />;
-    case 'shoppingBag':
-      return <ShoppingBag className={iconClass} strokeWidth={1.7} />;
-  }
+  onNavigatePage?: (page: 'students' | 'contact') => void;
 }
 
 export function ServicesSection({
@@ -45,10 +19,10 @@ export function ServicesSection({
             <p className="text-[14px] font-semibold text-[#FF014F] mb-2">
               Services
             </p>
-            <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-[-0.02em] text-[#1E2125]">
+            <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-[-0.02em] text-[#1E2125] dark:text-[#F8FAFC]">
               What I Build &amp; Design
             </h1>
-            <p className="mt-3 text-[15px] sm:text-[16px] leading-[1.7] text-[#3C3E41]">
+            <p className="mt-3 text-[15px] sm:text-[16px] leading-[1.7] text-[#3C3E41] dark:text-[#D4D4D8]">
               From final-year student builds and custom portfolios to scalable commercial web applications, web page designing, and Shopify e-commerce stores.
             </p>
           </div>
@@ -70,23 +44,23 @@ export function ServicesSection({
               className="group surface-card-hover rounded-2xl p-8 flex flex-col justify-between"
             >
               <div>
-                <div className="w-13 h-13 rounded-xl surface-inset flex items-center justify-center mb-6">
+                <div className="w-13 h-13 rounded-xl bg-white/90 dark:bg-[#191924] dark:border dark:border-[#FF014F]/25 shadow-[3px_3px_10px_#d1d9e6,-3px_-3px_10px_#ffffff] dark:shadow-[0_4px_14px_rgba(0,0,0,0.45)] flex items-center justify-center mb-6">
                   <ServiceIcon icon={service.icon} />
                 </div>
 
-                <h2 className="text-[21px] font-bold text-[#1E2125] group-hover:text-[#FF014F] transition-colors duration-150">
+                <h2 className="text-[21px] font-bold text-[#1E2125] dark:text-[#F8FAFC] group-hover:text-[#FF014F] transition-colors duration-150">
                   {service.title}
                 </h2>
 
-                <p className="mt-3 text-[15px] leading-[1.68] text-[#3C3E41]">
+                <p className="mt-3 text-[15px] leading-[1.68] text-[#3C3E41] dark:text-[#D4D4D8]">
                   {service.description}
                 </p>
 
-                <ul className="mt-5 pt-5 border-t border-[#DCE1E7] space-y-2.5">
+                <ul className="mt-5 pt-5 border-t border-[#DCE1E7] dark:border-[#FF014F]/20 space-y-2.5">
                   {service.highlights.map((item) => (
                     <li
                       key={item}
-                      className="flex items-start gap-2.5 text-[13.5px] leading-snug text-[#3C3E41]"
+                      className="flex items-start gap-2.5 text-[13.5px] leading-snug text-[#3C3E41] dark:text-[#D4D4D8]"
                     >
                       <Check
                         aria-hidden="true"
@@ -113,7 +87,7 @@ export function ServicesSection({
                   <button
                     type="button"
                     onClick={() => onNavigatePage(service.relatedPage!)}
-                    className="text-[13px] font-medium text-[#64707D] hover:text-[#1E2125] transition-colors cursor-pointer"
+                    className="text-[13px] font-medium text-[#64707D] dark:text-[#A1A1AA] hover:text-[#1E2125] dark:hover:text-[#F8FAFC] transition-colors cursor-pointer"
                   >
                     {service.relatedLabel}
                   </button>
@@ -126,10 +100,10 @@ export function ServicesSection({
         {/* Dedicated Consultation Strip */}
         <div className="mt-14 surface-card rounded-2xl p-7 sm:p-9 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="max-w-2xl">
-            <h2 className="text-[22px] sm:text-[24px] font-bold text-[#1E2125]">
+            <h2 className="text-[22px] sm:text-[24px] font-bold text-[#1E2125] dark:text-[#F8FAFC]">
               Have a specific project or store idea in mind?
             </h2>
-            <p className="mt-2 text-[15px] leading-[1.68] text-[#3C3E41]">
+            <p className="mt-2 text-[15px] leading-[1.68] text-[#3C3E41] dark:text-[#D4D4D8]">
               Share your timeline, goals, or academic guidelines and I&apos;ll help you plan the right UI design, frontend stack, or Shopify setup.
             </p>
           </div>

@@ -1,28 +1,36 @@
 import { useEffect, useState } from 'react';
-import { Menu, X } from 'lucide-react';
-import type { PageId } from '../App';
+import { Menu, Moon, Phone, Sun, X } from 'lucide-react';
+import type { PageId, ThemeMode } from '../App';
 import { PROFILE } from '../data/portfolioData';
+import { WhatsAppIcon } from './WhatsAppIcon';
 
 interface NavbarProps {
   activePage: PageId;
   onNavigate: (page: PageId) => void;
   onHireClick: () => void;
+  theme: ThemeMode;
+  onToggleTheme: () => void;
 }
 
 const NAV_LINKS: { id: PageId; label: string }[] = [
-  { id: 'home', label: 'Hello' },
+  { id: 'home', label: 'Hello!' },
   { id: 'about', label: 'About' },
   { id: 'services', label: 'Services' },
-  { id: 'works', label: 'Works' },
-  { id: 'students', label: 'Students' },
-  { id: 'resume', label: 'Resume' },
+  { id: 'resume', label: 'Career Path' },
   { id: 'contact', label: 'Contact Us' },
 ];
 
-export function Navbar({ activePage, onNavigate, onHireClick }: NavbarProps) {
+export function Navbar({
+  activePage,
+  onNavigate,
+  onHireClick,
+  theme,
+  onToggleTheme,
+}: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [avatarError, setAvatarError] = useState(false);
+  const isDark = theme === 'dark';
 
   useEffect(() => {
     const onScroll = () => {
@@ -52,11 +60,11 @@ export function Navbar({ activePage, onNavigate, onHireClick }: NavbarProps) {
       <header
         className={`sticky top-0 z-40 transition-colors duration-200 ${
           scrolled
-            ? 'bg-[#ECF0F3]/95 backdrop-blur-md border-b border-[#DCE1E7] shadow-[0_6px_20px_rgba(30,33,37,0.05)]'
-            : 'bg-[#ECF0F3]/90 backdrop-blur-sm border-b border-[#DCE1E7]/80'
+            ? 'bg-[#ECF0F3]/95 dark:bg-[#08080B]/95 backdrop-blur-md border-b border-[#DCE1E7] dark:border-[#FF014F]/20 shadow-[0_6px_20px_rgba(30,33,37,0.05)] dark:shadow-[0_6px_24px_rgba(0,0,0,0.65)]'
+            : 'bg-[#ECF0F3]/90 dark:bg-[#08080B]/90 backdrop-blur-sm border-b border-[#DCE1E7]/80 dark:border-[#FF014F]/15'
         }`}
       >
-        <div className="w-full px-5 sm:px-8 lg:px-12 xl:px-16 h-[76px] flex items-center justify-between gap-8">
+        <div className="w-full px-5 sm:px-8 lg:px-12 xl:px-16 h-[76px] flex items-center justify-between gap-4 sm:gap-8">
           {/* Zone 1: Single-element Brand Lockup with Circular Designer Portrait */}
           <a
             href="#home"
@@ -64,9 +72,9 @@ export function Navbar({ activePage, onNavigate, onHireClick }: NavbarProps) {
               e.preventDefault();
               handleLinkClick('home');
             }}
-            className="inline-flex items-center gap-3 text-[16px] font-extrabold tracking-[0.04em] text-[#1E2125] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-3 text-[16px] font-extrabold tracking-[0.04em] text-[#1E2125] dark:text-[#F8FAFC] whitespace-nowrap shrink-0"
           >
-            <span className="w-11 h-11 rounded-full overflow-hidden border-2 border-white shadow-[0_3px_10px_rgba(30,33,37,0.12)] bg-[#DCE3EA] flex items-center justify-center shrink-0">
+            <span className="w-11 h-11 rounded-full overflow-hidden border-2 border-white dark:border-[#FF014F]/50 shadow-[0_3px_10px_rgba(30,33,37,0.12)] dark:shadow-[0_3px_14px_rgba(255,1,79,0.22)] bg-[#DCE3EA] dark:bg-[#16161F] flex items-center justify-center shrink-0">
               {!avatarError ? (
                 <img
                   src={PROFILE.heroImage}
@@ -87,7 +95,7 @@ export function Navbar({ activePage, onNavigate, onHireClick }: NavbarProps) {
           {/* Zone 2: Single-Line Editorial Page Links */}
           <nav
             aria-label="Primary navigation"
-            className="hidden lg:flex items-center gap-5 xl:gap-7 text-[13px] font-medium tracking-[0.04em] text-[#3C3E41]"
+            className="hidden lg:flex items-center gap-5 xl:gap-7 text-[13px] font-medium tracking-[0.04em] text-[#3C3E41] dark:text-[#D4D4D8]"
           >
             {NAV_LINKS.map((link) => {
               const isActive = activePage === link.id;
@@ -101,7 +109,9 @@ export function Navbar({ activePage, onNavigate, onHireClick }: NavbarProps) {
                     handleLinkClick(link.id);
                   }}
                   className={`relative py-1 whitespace-nowrap shrink-0 transition-colors duration-150 hover:text-[#FF014F] ${
-                    isActive ? 'text-[#FF014F] font-semibold' : 'text-[#3C3E41]'
+                    isActive
+                      ? 'text-[#FF014F] font-semibold'
+                      : 'text-[#3C3E41] dark:text-[#D4D4D8]'
                   }`}
                 >
                   {link.label}
@@ -116,8 +126,64 @@ export function Navbar({ activePage, onNavigate, onHireClick }: NavbarProps) {
             })}
           </nav>
 
-          {/* Zone 3: Single White Soft-Elevated Email / Contact Page Action */}
-          <div className="flex items-center gap-3 shrink-0">
+          {/* Zone 3: Quick Theme Toggle, WhatsApp, Call & Email / Contact Page Action */}
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isDark}
+              aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+              title={isDark ? 'Light Theme' : 'Dark Theme'}
+              onClick={onToggleTheme}
+              className={`relative inline-flex items-center w-[58px] sm:w-[62px] h-[34px] rounded-full p-1 transition-all duration-200 cursor-pointer shrink-0 ${
+                isDark
+                  ? 'bg-[#12121A] border border-[#FF014F]/45 shadow-[0_4px_14px_rgba(255,1,79,0.2)]'
+                  : 'surface-card border border-white/70'
+              }`}
+            >
+              <span className="w-full flex items-center justify-between px-1.5 pointer-events-none">
+                <Sun
+                  aria-hidden="true"
+                  className={`w-3.5 h-3.5 transition-colors duration-200 ${
+                    isDark ? 'text-[#71717A]' : 'text-[#F59E0B]'
+                  }`}
+                />
+                <Moon
+                  aria-hidden="true"
+                  className={`w-3.5 h-3.5 transition-colors duration-200 ${
+                    isDark ? 'text-[#FF4D88]' : 'text-[#64707D]'
+                  }`}
+                />
+              </span>
+              <span
+                aria-hidden="true"
+                className={`absolute top-1 left-1 w-[24px] sm:w-[26px] h-[24px] sm:h-[26px] rounded-full flex items-center justify-center transition-transform duration-200 shadow-sm ${
+                  isDark
+                    ? 'translate-x-[24px] sm:translate-x-[28px] bg-[#FF014F] text-white shadow-[0_2px_10px_rgba(255,1,79,0.45)]'
+                    : 'translate-x-0 bg-white text-[#F59E0B]'
+                }`}
+              >
+                {isDark ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
+              </span>
+            </button>
+            <a
+              href={PROFILE.socials.whatsapp}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={`WhatsApp (${PROFILE.phone})`}
+              aria-label={`Chat on WhatsApp ${PROFILE.phone}`}
+              className="surface-btn w-9 h-9 sm:w-[42px] sm:h-[42px] rounded-lg flex items-center justify-center text-[#16A34A] dark:text-[#22C55E] hover:text-white shrink-0"
+            >
+              <WhatsAppIcon className="w-[18px] h-[18px]" />
+            </a>
+            <a
+              href={`tel:${PROFILE.phone.replace(/\s+/g, '')}`}
+              title={`Call ${PROFILE.phone}`}
+              aria-label={`Call ${PROFILE.phone}`}
+              className="surface-btn w-9 h-9 sm:w-[42px] sm:h-[42px] rounded-lg flex items-center justify-center text-[#1E2125] dark:text-[#F8FAFC] shrink-0"
+            >
+              <Phone className="w-[17px] h-[17px]" />
+            </a>
             <button
               type="button"
               onClick={onHireClick}
@@ -125,7 +191,7 @@ export function Navbar({ activePage, onNavigate, onHireClick }: NavbarProps) {
               className={`hidden sm:inline-flex items-center justify-center px-5 py-2.5 rounded-lg text-[13px] font-semibold transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer min-h-[42px] ${
                 activePage === 'contact'
                   ? 'bg-[#FF014F] text-white shadow-[4px_8px_18px_rgba(255,1,79,0.25)]'
-                  : 'bg-white hover:bg-[#FF014F] text-[#FF014F] hover:text-white shadow-[5px_5px_15px_#d1d9e6,-5px_-5px_15px_#ffffff] hover:shadow-[4px_8px_18px_rgba(255,1,79,0.25)]'
+                  : 'bg-white dark:bg-[#14141C] hover:bg-[#FF014F] text-[#FF014F] dark:text-[#FF4D88] hover:text-white dark:border dark:border-[#FF014F]/35 shadow-[5px_5px_15px_#d1d9e6,-5px_-5px_15px_#ffffff] dark:shadow-[0_6px_18px_rgba(255,1,79,0.16)] hover:shadow-[4px_8px_18px_rgba(255,1,79,0.25)]'
               }`}
             >
               <span className="hidden xl:inline">{PROFILE.email}</span>
@@ -135,7 +201,7 @@ export function Navbar({ activePage, onNavigate, onHireClick }: NavbarProps) {
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open navigation menu"
-              className="lg:hidden surface-btn w-11 h-11 rounded-lg flex items-center justify-center text-[#1E2125] cursor-pointer"
+              className="lg:hidden surface-btn w-10 h-10 sm:w-11 sm:h-11 rounded-lg flex items-center justify-center text-[#1E2125] dark:text-[#F8FAFC] cursor-pointer"
             >
               <Menu className="w-5 h-5" />
             </button>
@@ -152,13 +218,13 @@ export function Navbar({ activePage, onNavigate, onHireClick }: NavbarProps) {
           aria-label="Mobile navigation"
         >
           <div
-            className="fixed inset-0 bg-[#1E2125]/45 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-[#1E2125]/45 dark:bg-black/75 backdrop-blur-[2px]"
             onClick={() => setMobileOpen(false)}
           />
-          <div className="relative z-10 w-[300px] max-w-[85vw] h-full bg-[#ECF0F3] p-6 flex flex-col justify-between shadow-2xl">
+          <div className="relative z-10 w-[300px] max-w-[85vw] h-full bg-[#ECF0F3] dark:bg-[#0D0D12] dark:border-l dark:border-[#FF014F]/20 p-6 flex flex-col justify-between shadow-2xl">
             <div>
-              <div className="flex items-center justify-between pb-6 border-b border-[#DCE1E7]">
-                <span className="text-base font-bold text-[#1E2125]">{PROFILE.name}</span>
+              <div className="flex items-center justify-between pb-6 border-b border-[#DCE1E7] dark:border-[#FF014F]/20">
+                <span className="text-base font-bold text-[#1E2125] dark:text-[#F8FAFC]">{PROFILE.name}</span>
                 <button
                   type="button"
                   onClick={() => setMobileOpen(false)}
@@ -168,7 +234,7 @@ export function Navbar({ activePage, onNavigate, onHireClick }: NavbarProps) {
                   <X className="w-5 h-5" />
                 </button>
               </div>
-              <p className="mt-5 text-sm leading-relaxed text-[#64707D]">
+              <p className="mt-5 text-sm leading-relaxed text-[#64707D] dark:text-[#A1A1AA]">
                 {PROFILE.availability}
               </p>
               <nav className="mt-6 flex flex-col gap-2" aria-label="Mobile links">
@@ -186,7 +252,7 @@ export function Navbar({ activePage, onNavigate, onHireClick }: NavbarProps) {
                       className={`px-4 py-3 rounded-lg text-[15px] font-medium transition-colors min-h-[44px] flex items-center ${
                         isActive
                           ? 'surface-card text-[#FF014F] font-semibold'
-                          : 'text-[#3C3E41] hover:text-[#FF014F]'
+                          : 'text-[#3C3E41] dark:text-[#D4D4D8] hover:text-[#FF014F]'
                       }`}
                     >
                       {link.label}

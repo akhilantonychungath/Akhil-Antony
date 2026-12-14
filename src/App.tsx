@@ -2,63 +2,123 @@ import { useEffect, useState } from 'react';
 import { AboutSection } from './components/AboutSection';
 import { ContactSection } from './components/ContactSection';
 import { Footer } from './components/Footer';
+import { GoldenWaveStar } from './components/GoldenWaveStar';
 import { HeroSection } from './components/HeroSection';
+import { HomeCtaSection } from './components/HomeCtaSection';
+import { HomeExperienceSection } from './components/HomeExperienceSection';
+import { HomeServicesSection } from './components/HomeServicesSection';
+import { HomeWhyMeSection } from './components/HomeWhyMeSection';
 import { Navbar } from './components/Navbar';
-import { PortfolioSection } from './components/PortfolioSection';
+import { NotFoundSection } from './components/NotFoundSection';
 import { ResumeSection } from './components/ResumeSection';
 import { ServicesSection } from './components/ServicesSection';
 import { StudentProjectsSection } from './components/StudentProjectsSection';
-import { TestimonialsSection } from './components/TestimonialsSection';
+import { applyPageSeo } from './seo/pageSeo';
 
 export type PageId =
   | 'home'
   | 'about'
   | 'services'
-  | 'works'
   | 'students'
   | 'resume'
-  | 'contact';
+  | 'contact'
+  | 'not-found';
 
-const VALID_PAGES: PageId[] = [
+const VALID_PAGES: Exclude<PageId, 'not-found'>[] = [
   'home',
   'about',
   'services',
-  'works',
   'students',
   'resume',
   'contact',
 ];
 
-function getPageFromHash(): PageId {
-  if (typeof window === 'undefined') return 'home';
-  const raw = window.location.hash.replace(/^#\/?/, '').toLowerCase();
-  if (raw === 'portfolio') return 'works';
+function resolveAlias(raw: string): PageId | null {
+  if (!raw || raw === 'home') return 'home';
   if (raw === 'student-projects') return 'students';
-  if (VALID_PAGES.includes(raw as PageId)) {
+  if (raw === 'career-path') return 'resume';
+  if (VALID_PAGES.includes(raw as Exclude<PageId, 'not-found'>)) {
     return raw as PageId;
   }
-  return 'home';
+  return null;
+}
+
+function getPageFromLocation(): PageId {
+  if (typeof window === 'undefined') return 'home';
+
+  const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
+  const rawHash = window.location.hash.replace(/^#\/?/, '').trim().toLowerCase();
+
+  if (pathname !== '/' && pathname !== '/index.html') {
+    const pathSlug = pathname.replace(/^\/+/, '').toLowerCase();
+    const resolvedPath = resolveAlias(pathSlug);
+    if (!resolvedPath) return 'not-found';
+    if (!rawHash) return resolvedPath;
+    return resolveAlias(rawHash) ?? 'not-found';
+  }
+
+  if (!rawHash) return 'home';
+  return resolveAlias(rawHash) ?? 'not-found';
+}
+
+export type ThemeMode = 'light' | 'dark';
+
+function getInitialTheme(): ThemeMode {
+  if (typeof window === 'undefined') return 'light';
+  try {
+    return localStorage.getItem('akhil-theme') === 'dark' ? 'dark' : 'light';
+  } catch {
+    return 'light';
+  }
 }
 
 export default function App() {
-  const [activePage, setActivePage] = useState<PageId>(() => getPageFromHash());
+  const [activePage, setActivePage] = useState<PageId>(() => getPageFromLocation());
   const [prefilledSubject, setPrefilledSubject] = useState('');
   const [contactFocusTrigger, setContactFocusTrigger] = useState(0);
+  const [theme, setTheme] = useState<ThemeMode>(() => getInitialTheme());
 
   useEffect(() => {
-    const onHashChange = () => {
-      setActivePage(getPageFromHash());
+    const isDark = theme === 'dark';
+    document.documentElement.classList.toggle('dark', isDark);
+    try {
+      localStorage.setItem('akhil-theme', theme);
+    } catch {
+      // Ignore storage failures in restricted contexts
+    }
+  }, [theme]);
+
+  useEffect(() => {
+    applyPageSeo(activePage);
+  }, [activePage]);
+
+  useEffect(() => {
+    const onRouteChange = () => {
+      setActivePage(getPageFromLocation());
       window.scrollTo({ top: 0, behavior: 'auto' });
     };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    window.addEventListener('hashchange', onRouteChange);
+    window.addEventListener('popstate', onRouteChange);
+    return () => {
+      window.removeEventListener('hashchange', onRouteChange);
+      window.removeEventListener('popstate', onRouteChange);
+    };
   }, []);
 
   const navigateToPage = (page: PageId) => {
+    if (page === 'not-found') {
+      setActivePage('not-found');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     setActivePage(page);
     const nextHash = page === 'home' ? '#home' : `#${page}`;
-    if (window.location.hash !== nextHash) {
-      window.history.pushState(null, '', nextHash);
+    const nextUrl = `/${nextHash}`;
+    if (
+      window.location.pathname !== '/' ||
+      window.location.hash !== nextHash
+    ) {
+      window.history.pushState(null, '', nextUrl);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -72,32 +132,53 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#ECF0F3] text-[#3C3E41]">
+    <div className="min-h-screen flex flex-col bg-[#ECF0F3] dark:bg-[#08080B] text-[#3C3E41] dark:text-[#D4D4D8] transition-colors duration-200">
+      <GoldenWaveStar theme={theme} />
       <Navbar
         activePage={activePage}
         onNavigate={navigateToPage}
         onHireClick={() => navigateToContact('New Project Inquiry')}
+        theme={theme}
+        onToggleTheme={() =>
+          setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
+        }
       />
 
       <main className="flex-1">
         {activePage === 'home' && (
           <>
             <HeroSection
-              onContactClick={() => navigateToContact('New Project Inquiry')}
-              onPortfolioClick={() => navigateToPage('works')}
+              onContactClick={(subject) =>
+                navigateToContact(subject ?? 'New Project Inquiry')
+              }
+              onServicesClick={() => navigateToPage('services')}
               onResumeClick={() => navigateToPage('resume')}
             />
-            <TestimonialsSection />
+            <HomeServicesSection
+              onServicesClick={() => navigateToPage('services')}
+              onSelectService={(serviceTitle) =>
+                navigateToContact(`Service Inquiry: ${serviceTitle}`)
+              }
+            />
+            <HomeExperienceSection
+              onResumeClick={() => navigateToPage('resume')}
+            />
+            <HomeCtaSection
+              onContactClick={() => navigateToContact('New Project Inquiry')}
+              onServicesClick={() => navigateToPage('services')}
+            />
+            <HomeWhyMeSection />
+            <ContactSection
+              prefilledSubject={prefilledSubject}
+              focusTrigger={contactFocusTrigger}
+            />
           </>
         )}
 
         {activePage === 'about' && (
-          <>
-            <AboutSection
-              onContactClick={() => navigateToContact('Hello from your Portfolio')}
-            />
-            <TestimonialsSection />
-          </>
+          <AboutSection
+            onContactClick={() => navigateToContact('Hello from your Portfolio')}
+          />
         )}
 
         {activePage === 'services' && (
@@ -106,14 +187,6 @@ export default function App() {
               navigateToContact(`Service Inquiry: ${serviceTitle}`)
             }
             onNavigatePage={(page) => navigateToPage(page)}
-          />
-        )}
-
-        {activePage === 'works' && (
-          <PortfolioSection
-            onDiscussProject={(projectTitle) =>
-              navigateToContact(`Similar Project Inquiry: ${projectTitle}`)
-            }
           />
         )}
 
@@ -131,6 +204,14 @@ export default function App() {
           <ContactSection
             prefilledSubject={prefilledSubject}
             focusTrigger={contactFocusTrigger}
+          />
+        )}
+
+        {activePage === 'not-found' && (
+          <NotFoundSection
+            onHomeClick={() => navigateToPage('home')}
+            onServicesClick={() => navigateToPage('services')}
+            onContactClick={() => navigateToContact('New Project Inquiry')}
           />
         )}
       </main>

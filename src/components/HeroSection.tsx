@@ -1,11 +1,159 @@
-import { useState } from 'react';
-import { ArrowDownRight, Download, Heart, Instagram, Mail } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import {
+  ArrowDownRight,
+  Globe,
+  Heart,
+  Instagram,
+  Layers,
+  Layout,
+  Mail,
+  Sparkles,
+} from 'lucide-react';
 import { HERO_METRICS, PROFILE } from '../data/portfolioData';
 
 interface HeroSectionProps {
-  onContactClick: () => void;
-  onPortfolioClick: () => void;
+  onContactClick: (subject?: string) => void;
+  onServicesClick: () => void;
   onResumeClick: () => void;
+}
+
+const BANNER_PROJECT_BUTTONS = [
+  {
+    id: 'web-app',
+    label: 'Click for Web Application',
+    subject: 'Web Application Inquiry',
+    icon: 'layers',
+  },
+  {
+    id: 'website',
+    label: 'Click for Website',
+    subject: 'Website Inquiry',
+    icon: 'globe',
+  },
+  {
+    id: 'portfolio',
+    label: 'Click for Portfolio',
+    subject: 'Portfolio Website Inquiry',
+    icon: 'layout',
+  },
+] as const;
+
+interface AiToolBadge {
+  id: string;
+  name: string;
+  title: string;
+  colorClass: string;
+  icon: ReactNode;
+}
+
+const AI_TOOLS: AiToolBadge[] = [
+  {
+    id: 'claude',
+    name: 'Claude',
+    title: 'Claude — Architecture, Reasoning & Code Review',
+    colorClass: 'text-[#D97757]',
+    icon: (
+      <svg viewBox="0 0 24 24" className="w-[18px] h-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        <path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9" />
+      </svg>
+    ),
+  },
+  {
+    id: 'antigravity',
+    name: 'Antigravity',
+    title: 'Google Antigravity — Agentic IDE & Autonomous Builds',
+    colorClass: 'text-[#FF014F]',
+    icon: (
+      <svg viewBox="0 0 24 24" className="w-[18px] h-[18px]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 3.5 5 19.5l7-3.5 7 3.5L12 3.5Z" />
+        <path d="M8.5 14.5h7" />
+      </svg>
+    ),
+  },
+  {
+    id: 'ai-studio',
+    name: 'AI Studio',
+    title: 'Google AI Studio — Gemini Prototyping & Prompts',
+    colorClass: 'text-[#2563EB]',
+    icon: (
+      <svg viewBox="0 0 24 24" className="w-[18px] h-[18px]" fill="currentColor">
+        <path d="M12 2.5c.45 4.45 4.05 8.05 8.5 8.5-4.45.45-8.05 4.05-8.5 8.5-.45-4.45-4.05-8.05-8.5-8.5 4.45-.45 8.05-4.05 8.5-8.5Z" />
+        <circle cx="18.5" cy="5.5" r="1.5" />
+      </svg>
+    ),
+  },
+  {
+    id: 'codex',
+    name: 'Codex',
+    title: 'OpenAI Codex — Rapid Code Generation & Refactoring',
+    colorClass: 'text-[#10A37F]',
+    icon: (
+      <svg viewBox="0 0 24 24" className="w-[18px] h-[18px]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M8.5 8.5 4.5 12l4 3.5" />
+        <path d="M15.5 8.5 19.5 12l-4 3.5" />
+        <path d="m13.5 6.5-3 11" />
+      </svg>
+    ),
+  },
+  {
+    id: 'cursor',
+    name: 'Cursor',
+    title: 'Cursor — AI-Native Code Editing',
+    colorClass: 'text-[#1E2125] dark:text-[#F8FAFC]',
+    icon: (
+      <svg viewBox="0 0 24 24" className="w-[18px] h-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 2.5 20 7v10l-8 4.5L4 17V7l8-4.5Z" />
+        <path d="m10 8.5 6 3.5-2.6.9-.9 2.6L10 8.5Z" fill="currentColor" />
+      </svg>
+    ),
+  },
+  {
+    id: 'copilot',
+    name: 'GitHub Copilot',
+    title: 'GitHub Copilot — Inline Pair Programming',
+    colorClass: 'text-[#6E40C9]',
+    icon: (
+      <svg viewBox="0 0 24 24" className="w-[18px] h-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="3.5" y="7" width="17" height="10.5" rx="4.5" />
+        <path d="M8.5 12v1.5M15.5 12v1.5" strokeWidth="2.2" />
+        <path d="M9 4.5c1-.8 5-.8 6 0" />
+      </svg>
+    ),
+  },
+];
+
+function AiToolButtons({
+  onResumeJump,
+  layout,
+}: {
+  onResumeJump: () => void;
+  layout: 'vertical' | 'wrap';
+}) {
+  return (
+    <div
+      className={
+        layout === 'vertical'
+          ? 'flex flex-col items-stretch gap-2'
+          : 'flex flex-wrap items-center justify-center gap-2.5'
+      }
+    >
+      {AI_TOOLS.map((tool) => (
+        <button
+          key={tool.id}
+          type="button"
+          onClick={onResumeJump}
+          title={tool.title}
+          aria-label={`${tool.name} — view AI workflow skills`}
+          className="surface-card-hover px-3 py-2 rounded-xl inline-flex items-center gap-2 cursor-pointer min-h-[38px]"
+        >
+          <span className={`shrink-0 ${tool.colorClass}`}>{tool.icon}</span>
+          <span className="text-[12px] font-semibold text-[#1E2125] dark:text-[#F8FAFC] whitespace-nowrap">
+            {tool.name}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
 }
 
 function TechIcons({ onResumeJump }: { onResumeJump: () => void }) {
@@ -33,7 +181,7 @@ function TechIcons({ onResumeJump }: { onResumeJump: () => void }) {
         onClick={onResumeJump}
         title="Next.js — Full-Stack React Framework"
         aria-label="Next.js skills"
-        className="surface-card-hover w-[48px] h-[48px] rounded-xl flex items-center justify-center text-[#1E2125] cursor-pointer"
+        className="surface-card-hover w-[48px] h-[48px] rounded-xl flex items-center justify-center text-[#1E2125] dark:text-[#F8FAFC] cursor-pointer"
       >
         <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
           <circle cx="12" cy="12" r="9.5" />
@@ -153,7 +301,7 @@ function SocialIcons({ onContactClick }: { onContactClick: () => void }) {
         rel="noopener noreferrer"
         title={`Instagram (${PROFILE.instagramHandle})`}
         aria-label={`Instagram ${PROFILE.instagramHandle}`}
-        className="surface-btn w-[48px] h-[48px] rounded-xl flex items-center justify-center text-[#1E2125]"
+        className="surface-btn w-[48px] h-[48px] rounded-xl flex items-center justify-center text-[#1E2125] dark:text-[#F8FAFC]"
       >
         <Instagram className="w-5 h-5" />
       </a>
@@ -164,7 +312,7 @@ function SocialIcons({ onContactClick }: { onContactClick: () => void }) {
         rel="noopener noreferrer"
         title="LinkedIn"
         aria-label="LinkedIn profile"
-        className="surface-btn w-[48px] h-[48px] rounded-xl flex items-center justify-center text-[#1E2125]"
+        className="surface-btn w-[48px] h-[48px] rounded-xl flex items-center justify-center text-[#1E2125] dark:text-[#F8FAFC]"
       >
         <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
@@ -173,26 +321,12 @@ function SocialIcons({ onContactClick }: { onContactClick: () => void }) {
         </svg>
       </a>
 
-      <a
-        href={PROFILE.socials.dribbble}
-        target="_blank"
-        rel="noopener noreferrer"
-        title="Dribbble"
-        aria-label="Dribbble profile"
-        className="surface-btn w-[48px] h-[48px] rounded-xl flex items-center justify-center text-[#1E2125]"
-      >
-        <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="12" cy="12" r="10" />
-          <path d="M8.56 2.75c4.37 6.03 6.02 9.42 8.03 17.72m2.54-15.38c-3.72 4.35-8.94 5.66-16.88 5.85m19.5 1.9c-3.5-.93-6.63-.82-8.94 0-2.58.92-5.01 2.86-7.44 6.32" />
-        </svg>
-      </a>
-
       <button
         type="button"
-        onClick={onContactClick}
+        onClick={() => onContactClick()}
         title={`Email ${PROFILE.email}`}
         aria-label="Send an email"
-        className="surface-btn w-[48px] h-[48px] rounded-xl flex items-center justify-center text-[#1E2125] cursor-pointer"
+        className="surface-btn w-[48px] h-[48px] rounded-xl flex items-center justify-center text-[#1E2125] dark:text-[#F8FAFC] cursor-pointer"
       >
         <Mail className="w-5 h-5" />
       </button>
@@ -202,7 +336,7 @@ function SocialIcons({ onContactClick }: { onContactClick: () => void }) {
 
 export function HeroSection({
   onContactClick,
-  onPortfolioClick,
+  onServicesClick,
   onResumeClick,
 }: HeroSectionProps) {
   const [cutoutError, setCutoutError] = useState(false);
@@ -210,17 +344,17 @@ export function HeroSection({
   return (
     <section
       id="home"
-      className="relative overflow-hidden bg-[#ECF0F3] pt-10 sm:pt-14 pb-16 lg:pb-20"
+      className="relative overflow-hidden bg-[#ECF0F3] dark:bg-[#08080B] dark:bg-[radial-gradient(ellipse_at_top,rgba(255,1,79,0.14)_0%,transparent_58%)] pb-16 lg:pb-24 transition-colors duration-200"
     >
       <div className="w-full px-5 sm:px-8 lg:px-12 xl:px-16">
-        {/* Centered Editorial Opening Banner matching InBio Designer Two Light */}
-        <div className="relative flex flex-col items-center text-center pt-2 sm:pt-4">
+        {/* Centered Editorial Opening Banner framed within initial viewport */}
+        <div className="relative min-h-[calc(100svh-76px)] flex flex-col items-center justify-center text-center py-6 sm:py-10">
           {/* Desktop Left Edge Dock: Core Design & Frontend Stack Icons (2x4 Grid) */}
           <aside
             aria-label="Core frontend and design tools"
             className="hidden xl:flex flex-col items-center gap-3 absolute left-0 top-[44%] -translate-y-1/2 z-30"
           >
-            <span className="text-[11px] font-semibold text-[#64707D] tracking-wide">
+            <span className="text-[11px] font-semibold text-[#64707D] dark:text-[#A1A1AA] tracking-wide">
               Stack
             </span>
             <div className="grid grid-cols-2 gap-3">
@@ -228,44 +362,52 @@ export function HeroSection({
             </div>
           </aside>
 
-          {/* Desktop Right Edge Dock: Social & Contact Icons */}
+          {/* Desktop Right Edge Dock: AI Tools + Social & Contact Icons */}
           <aside
-            aria-label="Social and contact profiles"
-            className="hidden xl:flex flex-col items-center gap-3 absolute right-0 top-[44%] -translate-y-1/2 z-30"
+            aria-label="AI tools and social profiles"
+            className="hidden xl:flex items-start gap-4 absolute right-0 top-[44%] -translate-y-1/2 z-30"
           >
-            <span className="text-[11px] font-semibold text-[#64707D] tracking-wide">
-              Social
-            </span>
             <div className="flex flex-col items-center gap-3">
-              <SocialIcons onContactClick={onContactClick} />
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#64707D] dark:text-[#A1A1AA] tracking-wide">
+                <Sparkles aria-hidden="true" className="w-3 h-3 text-[#FF014F]" />
+                <span>AI Tools</span>
+              </span>
+              <AiToolButtons onResumeJump={onResumeClick} layout="vertical" />
+            </div>
+
+            <div className="flex flex-col items-center gap-3">
+              <span className="text-[11px] font-semibold text-[#64707D] dark:text-[#A1A1AA] tracking-wide">
+                Social
+              </span>
+              <div className="flex flex-col items-center gap-3">
+                <SocialIcons onContactClick={onContactClick} />
+              </div>
             </div>
           </aside>
 
           {/* Top Editorial Profile Sub-Description */}
-          <p className="relative z-30 max-w-[960px] font-[var(--font-serif)] text-[clamp(0.95rem,1.35vw,1.22rem)] font-normal text-[#3C3E41] tracking-[-0.01em] leading-relaxed">
-            <span className="font-semibold text-[#1E2125]">{PROFILE.name}</span> — Software Engineer &amp; UI/UX Designer crafting responsive web applications,
-            <br className="hidden md:inline" />{' '}
-            scalable React systems, and intuitive digital experiences.
+          <p className="relative z-30 max-w-[1060px] font-[var(--font-serif)] text-[clamp(0.88rem,1.15vw,1.08rem)] font-normal text-[#3C3E41] dark:text-[#D4D4D8] tracking-[-0.01em] leading-snug">
+            <span className="font-semibold text-[#1E2125] dark:text-[#F8FAFC]">{PROFILE.name}</span> — Software Engineer &amp; UI/UX Designer crafting scalable, intuitive web experiences.
           </p>
 
           {/* Layered Typography + Overlapping Cutout Portrait Stage */}
-          <div className="relative w-full max-w-[1160px] mx-auto mt-2 sm:mt-4 min-h-[460px] sm:min-h-[560px] lg:min-h-[650px] flex flex-col items-center justify-start">
-            {/* Layer 1 (Top Bold Solid Crimson Sans — layered on top of portrait hairline, cleanly above eyes) */}
-            <h1 className="relative z-30 pointer-events-none select-none font-[var(--font-display)] font-extrabold text-[#FF014F] text-[clamp(2.85rem,7.8vw,7.1rem)] leading-[0.94] tracking-[-0.035em] mt-4 sm:mt-6">
-              Webdesigner
+          <div className="relative w-full max-w-[1160px] mx-auto mt-2 sm:mt-3 min-h-[430px] sm:min-h-[545px] lg:min-h-[590px] xl:min-h-[625px] flex flex-col items-center justify-start">
+            {/* Layer 1 (Top Bold Solid Crimson Sans — positioned cleanly above the portrait head) */}
+            <h1 className="relative z-30 pointer-events-none select-none font-[var(--font-display)] font-extrabold text-[#FF014F] text-[clamp(2.15rem,6.2vw,5.6rem)] leading-[0.94] tracking-[-0.035em] mt-1 sm:mt-2 whitespace-nowrap">
+              Product Manager
             </h1>
 
-            {/* Layer 2 (Hollow Outlined Editorial Serif — sits behind face & shoulders) */}
+            {/* Layer 2 (Hollow Outlined Editorial Serif — sits behind head & shoulders) */}
             <div
-              aria-label="and React Developer"
-              className="relative z-10 pointer-events-none select-none hero-outline-serif text-[clamp(2.3rem,7.3vw,6.6rem)] font-normal leading-[1.06] tracking-[-0.02em] mt-3 sm:mt-4"
+              aria-label="and Web Developer"
+              className="relative z-10 pointer-events-none select-none hero-outline-serif text-[clamp(2.15rem,6.3vw,5.5rem)] font-normal leading-[1.04] tracking-[-0.02em] mt-2 sm:mt-3"
             >
-              &amp; React Developer
+              &amp; Web Developer
             </div>
 
             {/* Subtle Right-Aligned Location Caption */}
-            <div className="relative z-30 w-full max-w-[920px] flex justify-center sm:justify-end mt-3 sm:mt-3 sm:pr-6 lg:pr-10">
-              <p className="inline-flex items-center gap-1.5 font-[var(--font-serif)] text-[15px] sm:text-[17px] text-[#3C3E41]">
+            <div className="relative z-30 w-full max-w-[900px] flex justify-center sm:justify-end mt-2.5 sm:pr-6 lg:pr-10">
+              <p className="inline-flex items-center gap-1.5 font-[var(--font-serif)] text-[14px] sm:text-[16px] text-[#3C3E41] dark:text-[#D4D4D8]">
                 <span>{PROFILE.shortLocation}</span>
                 <Heart
                   aria-hidden="true"
@@ -274,101 +416,111 @@ export function HeroSection({
               </p>
             </div>
 
-            {/* Layer 3 (Cutout Designer Portrait — centered between Webdesigner and outlined serif, fading into canvas) */}
-            <div className="relative sm:absolute sm:top-[6px] lg:top-[8px] sm:left-1/2 sm:-translate-x-1/2 z-20 w-[300px] sm:w-[440px] lg:w-[540px] h-[400px] sm:h-[540px] lg:h-[630px] -mt-6 sm:mt-0 pointer-events-none flex justify-center overflow-hidden">
+            {/* Layer 3 (Cutout Designer Portrait — positioned below Product Manager with feathered edges blending into canvas) */}
+            <div className="relative sm:absolute sm:top-[94px] lg:top-[116px] xl:top-[124px] sm:left-1/2 sm:-translate-x-1/2 z-20 w-[280px] sm:w-[410px] lg:w-[475px] xl:w-[500px] h-[330px] sm:h-[450px] lg:h-[475px] xl:h-[500px] mt-3 sm:mt-0 pointer-events-none flex justify-center overflow-hidden portrait-edge-smudge">
               {!cutoutError ? (
-                <img
-                  src={PROFILE.heroCutoutImage}
-                  alt={`${PROFILE.name}, React frontend developer and UI/UX designer`}
-                  referrerPolicy="no-referrer"
-                  onError={() => setCutoutError(true)}
-                  className="w-full h-full object-cover object-top portrait-bottom-fade animate-hero-portrait-rise select-none"
-                />
+                <>
+                  <img
+                    src={PROFILE.heroCutoutImage}
+                    alt={`${PROFILE.name}, Product Manager and Web Developer`}
+                    referrerPolicy="no-referrer"
+                    onError={() => setCutoutError(true)}
+                    className="w-full h-full object-cover object-top portrait-bottom-fade animate-hero-portrait-rise select-none dark:brightness-[0.94] dark:contrast-[1.04]"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-x-0 bottom-0 h-[42%] bg-gradient-to-t from-[#ECF0F3] via-[#ECF0F3]/45 to-transparent dark:from-[#08080B] dark:via-[#08080B]/50 dark:to-transparent"
+                  />
+                </>
               ) : (
                 <div className="w-[300px] h-[360px] rounded-2xl surface-card flex flex-col items-center justify-center p-6">
-                  <span className="text-5xl font-extrabold text-[#1E2125]">
+                  <span className="text-5xl font-extrabold text-[#1E2125] dark:text-[#F8FAFC]">
                     {PROFILE.monogram}
                   </span>
-                  <span className="mt-2 text-sm text-[#64707D]">{PROFILE.name}</span>
+                  <span className="mt-2 text-sm text-[#64707D] dark:text-[#A1A1AA]">{PROFILE.name}</span>
                 </div>
               )}
             </div>
 
             {/* Bottom Centered Editorial Experience Marks resting over the soft fade */}
-            <div className="relative z-30 mt-6 sm:mt-auto pt-4 sm:pt-56 lg:pt-64 flex flex-wrap items-center justify-center gap-8 sm:gap-14">
+            <div className="relative z-30 mt-5 sm:mt-auto pt-3 sm:pt-64 lg:pt-72 flex flex-wrap items-center justify-center gap-8 sm:gap-14">
               <button
                 type="button"
-                onClick={onPortfolioClick}
+                onClick={onResumeClick}
                 className="group cursor-pointer text-center transition-opacity duration-150 hover:opacity-75"
               >
-                <span className="block font-[var(--font-display)] text-[19px] sm:text-[22px] leading-none font-extrabold tracking-[-0.02em] text-[#1E2125]">
+                <span className="block font-[var(--font-display)] text-[19px] sm:text-[22px] leading-none font-extrabold tracking-[-0.02em] text-[#1E2125] dark:text-[#F8FAFC]">
                   io-market
                 </span>
-                <span className="block mt-1 text-[10px] tracking-[0.2em] font-semibold text-[#64707D]">
+                <span className="block mt-1 text-[10px] tracking-[0.2em] font-semibold text-[#64707D] dark:text-[#A1A1AA]">
                   SOFTWARE ENGINEER
                 </span>
               </button>
 
               <button
                 type="button"
-                onClick={onPortfolioClick}
+                onClick={onResumeClick}
                 className="group cursor-pointer text-center transition-opacity duration-150 hover:opacity-75"
               >
-                <span className="block font-[var(--font-serif)] italic text-[22px] sm:text-[26px] leading-none text-[#1E2125]">
+                <span className="block font-[var(--font-serif)] italic text-[22px] sm:text-[26px] leading-none text-[#1E2125] dark:text-[#F8FAFC]">
                   Nexus Events
                 </span>
-                <span className="block mt-1 text-[10px] tracking-[0.2em] font-semibold text-[#64707D]">
+                <span className="block mt-1 text-[10px] tracking-[0.2em] font-semibold text-[#64707D] dark:text-[#A1A1AA]">
                   DIGITAL &amp; WEB
                 </span>
               </button>
 
               <button
                 type="button"
-                onClick={onPortfolioClick}
+                onClick={onResumeClick}
                 className="group cursor-pointer text-center transition-opacity duration-150 hover:opacity-75"
               >
-                <span className="block font-[var(--font-serif)] text-[21px] sm:text-[24px] leading-none font-semibold text-[#1E2125]">
+                <span className="block font-[var(--font-serif)] text-[21px] sm:text-[24px] leading-none font-semibold text-[#1E2125] dark:text-[#F8FAFC]">
                   Up2Branding
                 </span>
-                <span className="block mt-1 text-[10px] tracking-[0.2em] font-semibold text-[#64707D]">
+                <span className="block mt-1 text-[10px] tracking-[0.2em] font-semibold text-[#64707D] dark:text-[#A1A1AA]">
                   UI/UX DESIGN
                 </span>
               </button>
             </div>
           </div>
 
-          {/* Concise Action Row Below the Editorial Centerpiece */}
-          <div className="relative z-30 mt-8 flex flex-wrap items-center justify-center gap-4">
+          {/* Single-Line Action Row Below the Editorial Centerpiece */}
+          <div className="relative z-30 mt-7 flex flex-wrap lg:flex-nowrap items-center justify-center gap-3">
             <button
               type="button"
-              onClick={onPortfolioClick}
-              className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-lg bg-[#FF014F] text-white text-[14px] font-semibold shadow-[0_8px_20px_rgba(255,1,79,0.22)] hover:bg-[#D90042] transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[44px]"
+              onClick={onServicesClick}
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#FF014F] text-white text-[13.5px] font-semibold shadow-[0_8px_20px_rgba(255,1,79,0.22)] hover:bg-[#D90042] transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[44px]"
             >
-              <span>Explore Selected Work</span>
+              <span>Explore Services</span>
               <ArrowDownRight className="w-4 h-4" />
             </button>
-            <a
-              href={PROFILE.resumePdfUrl}
-              download="Akhil_CA_Resume.pdf"
-              className="surface-btn inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-lg text-[14px] font-semibold text-[#1E2125] cursor-pointer whitespace-nowrap shrink-0 min-h-[44px]"
-            >
-              <Download className="w-4 h-4" />
-              <span>Download Resume</span>
-            </a>
-            <button
-              type="button"
-              onClick={onContactClick}
-              className="surface-btn inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-lg text-[14px] font-semibold text-[#1E2125] cursor-pointer whitespace-nowrap shrink-0 min-h-[44px]"
-            >
-              <Mail className="w-4 h-4" />
-              <span>Let&apos;s Work Together</span>
-            </button>
+            {BANNER_PROJECT_BUTTONS.map((btn) => (
+              <button
+                key={btn.id}
+                type="button"
+                onClick={() => onContactClick(btn.subject)}
+                className="surface-card-hover inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-[13.5px] font-semibold text-[#1E2125] dark:text-[#F8FAFC] hover:text-[#FF014F] dark:hover:text-[#FF4D88] cursor-pointer whitespace-nowrap shrink-0 min-h-[44px]"
+              >
+                {btn.icon === 'layers' && (
+                  <Layers aria-hidden="true" className="w-4 h-4 text-[#FF014F]" />
+                )}
+                {btn.icon === 'globe' && (
+                  <Globe aria-hidden="true" className="w-4 h-4 text-[#FF014F]" />
+                )}
+                {btn.icon === 'layout' && (
+                  <Layout aria-hidden="true" className="w-4 h-4 text-[#FF014F]" />
+                )}
+                <span>{btn.label}</span>
+                <ArrowDownRight aria-hidden="true" className="w-3.5 h-3.5 opacity-75" />
+              </button>
+            ))}
           </div>
 
           {/* Tablet & Mobile Horizontal Icon Dock */}
-          <div className="xl:hidden relative z-30 mt-9 flex flex-wrap items-center justify-center gap-8 pt-6 border-t border-[#DCE1E7] w-full">
+          <div className="xl:hidden relative z-30 mt-9 flex flex-wrap items-center justify-center gap-8 pt-6 border-t border-[#DCE1E7] dark:border-[#FF014F]/20 w-full">
             <div className="flex flex-col items-center gap-3">
-              <span className="text-[12px] font-semibold text-[#64707D]">
+              <span className="text-[12px] font-semibold text-[#64707D] dark:text-[#A1A1AA]">
                 Core Stack
               </span>
               <div className="flex flex-wrap items-center justify-center gap-3">
@@ -376,7 +528,14 @@ export function HeroSection({
               </div>
             </div>
             <div className="flex flex-col items-center gap-3">
-              <span className="text-[12px] font-semibold text-[#64707D]">
+              <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#64707D] dark:text-[#A1A1AA]">
+                <Sparkles aria-hidden="true" className="w-3.5 h-3.5 text-[#FF014F]" />
+                <span>AI Tools</span>
+              </span>
+              <AiToolButtons onResumeJump={onResumeClick} layout="wrap" />
+            </div>
+            <div className="flex flex-col items-center gap-3">
+              <span className="text-[12px] font-semibold text-[#64707D] dark:text-[#A1A1AA]">
                 Find With Me
               </span>
               <div className="flex items-center gap-3">
@@ -386,17 +545,17 @@ export function HeroSection({
           </div>
         </div>
 
-        {/* Full-Width Quantitative Proof Strip */}
-        <div className="mt-14 grid grid-cols-2 lg:grid-cols-4 gap-5 xl:gap-6">
+        {/* Full-Width Quantitative Proof Strip (below initial fold) */}
+        <div className="mt-12 grid grid-cols-2 lg:grid-cols-4 gap-5 xl:gap-6">
           {HERO_METRICS.map((metric) => (
             <div
               key={metric.label}
               className="surface-card rounded-xl px-6 py-5 flex flex-col justify-center"
             >
-              <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1E2125] tabular-nums">
+              <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1E2125] dark:text-[#F8FAFC] tabular-nums">
                 {metric.value}
               </span>
-              <span className="mt-1 text-[13px] font-medium text-[#64707D]">
+              <span className="mt-1 text-[13px] font-medium text-[#64707D] dark:text-[#A1A1AA]">
                 {metric.label}
               </span>
             </div>

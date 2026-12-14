@@ -6,7 +6,7 @@ export interface ServiceItem {
   description: string;
   highlights: string[];
   icon: 'graduationCap' | 'briefcase' | 'layout' | 'palette' | 'layers' | 'shoppingBag';
-  relatedPage?: 'works' | 'students';
+  relatedPage?: 'students' | 'contact';
   relatedLabel?: string;
 }
 
@@ -72,19 +72,6 @@ export interface SkillCategoryGroup {
   items: string[];
 }
 
-export interface TestimonialItem {
-  id: string;
-  name: string;
-  role: string;
-  company: string;
-  initials: string;
-  accentTone: string;
-  projectTitle: string;
-  engagementPeriod: string;
-  rating: number;
-  quote: string;
-}
-
 export const PROFILE = {
   name: 'Akhil Antony',
   resumeName: 'Akhil C A',
@@ -92,7 +79,7 @@ export const PROFILE = {
   firstName: 'Akhil',
   monogram: 'AA',
   greeting: 'Welcome to my world',
-  roles: ['React Frontend Developer.', 'Webdesigner.', 'UI/UX Designer.'],
+  roles: ['Web Developer.', 'Product Manager.', 'UI/UX Designer.'],
   bio: 'Experienced React Frontend Developer with a strong background in designing, developing, and maintaining dynamic, responsive web applications using React.js, Next.js, TypeScript, Angular, and modern UI/UX principles. Bringing over three years of freelance web development experience alongside full-time software engineering.',
   location: 'Thrissur, Kerala, India · Working Worldwide',
   fullAddress: 'Chungath (H), Kakkad, Kunnamkulam (PO), Thrissur, Kerala — 680503',
@@ -107,9 +94,8 @@ export const PROFILE = {
   heroCutoutImage: '/assets/aistudio/akhil-antony_336e0389.png',
   socials: {
     instagram: 'https://www.instagram.com/akhilantonychungath/',
-    dribbble: 'https://dribbble.com',
     linkedin: 'https://www.linkedin.com/in/akhil-antony-525444204',
-    behance: 'https://behance.net',
+    whatsapp: 'https://wa.me/918304050083',
   },
 };
 
@@ -178,8 +164,6 @@ export const SERVICES: ServiceItem[] = [
       'Cross-browser QA & Lighthouse optimization',
     ],
     icon: 'briefcase',
-    relatedPage: 'works',
-    relatedLabel: 'View selected works',
   },
   {
     id: 'web-page-designing',
@@ -216,8 +200,6 @@ export const SERVICES: ServiceItem[] = [
       'Accessible, fast, maintainable codebases',
     ],
     icon: 'layers',
-    relatedPage: 'works',
-    relatedLabel: 'Explore web apps',
   },
   {
     id: 'ecommerce-shopify',
@@ -650,54 +632,15 @@ export const SKILL_CATEGORIES: SkillCategoryGroup[] = [
     title: 'AI-Powered Development Workflows',
     subtitle: 'Accelerated Engineering',
     items: [
+      'Claude',
+      'Google Antigravity',
       'Google AI Studio',
       'OpenAI Codex',
-      'Google Antigravity',
+      'Cursor',
+      'GitHub Copilot',
       'AI-Assisted Coding & Debugging',
       'Code Refactoring',
       'Rapid Prototyping',
     ],
-  },
-];
-
-export const TESTIMONIALS: TestimonialItem[] = [
-  {
-    id: 't-1',
-    name: 'Elena Lindholm',
-    role: 'Product Lead',
-    company: 'io-market.com',
-    initials: 'EL',
-    accentTone: '#1E2125',
-    projectTitle: 'React SPA & Component Modernization',
-    engagementPeriod: '2024 – 2026',
-    rating: 5,
-    quote:
-      'Akhil brings a rare combination of sharp UI/UX sensibility and rock-solid React engineering. He rebuilt key customer workflows into modular, reusable React and Next.js components while improving page load speed and SEO across browsers.',
-  },
-  {
-    id: 't-2',
-    name: 'Rohan Menon',
-    role: 'Operations Director',
-    company: 'Nexus Events India',
-    initials: 'RM',
-    accentTone: '#3C3E41',
-    projectTitle: 'Responsive Company Web & Digital Strategy',
-    engagementPeriod: 'Feb 2021 – Nov 2021',
-    rating: 5,
-    quote:
-      'From launching our mobile-responsive website to automating repetitive team workflows with JavaScript scripts, Akhil elevated both our online engagement and our internal efficiency.',
-  },
-  {
-    id: 't-3',
-    name: 'Ananya Krishnan',
-    role: 'Creative Director',
-    company: 'Up2Branding',
-    initials: 'AK',
-    accentTone: '#2B303A',
-    projectTitle: 'UI/UX Design & Responsive Front-End',
-    engagementPeriod: 'Jan 2020 – Feb 2021',
-    rating: 5,
-    quote:
-      'Akhil consistently turned user research into clean, intuitive web experiences. His eye for responsive layout polish and subtle CSS animations made every client launch feel thoughtful and seamless.',
   },
 ];

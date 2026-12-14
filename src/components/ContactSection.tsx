@@ -3,13 +3,16 @@ import {
   AlertCircle,
   Check,
   CheckCircle2,
+  ChevronDown,
   Copy,
+  Loader2,
   Mail,
   MapPin,
   Phone,
   Send,
 } from 'lucide-react';
 import { PROFILE } from '../data/portfolioData';
+import { WhatsAppIcon } from './WhatsAppIcon';
 
 interface ContactSectionProps {
   prefilledSubject: string;
@@ -248,6 +251,29 @@ interface FormErrors {
   message?: string;
 }
 
+function formatFullPhone(data: FormState): string {
+  if (!data.phone.trim()) return '';
+  const country =
+    COUNTRY_PHONE_FORMATS.find((c) => c.code === data.countryCode) ??
+    COUNTRY_PHONE_FORMATS[0];
+  return `${country.dialCode} ${data.phone.trim()}`;
+}
+
+function buildMailtoHref(data: FormState): string {
+  const fullPhone = formatFullPhone(data);
+  const lines = [
+    `Name: ${data.name.trim() || 'Not provided'}`,
+    `Email: ${data.email.trim() || 'Not provided'}`,
+    fullPhone ? `Phone: ${fullPhone}` : null,
+    '',
+    data.message.trim(),
+  ].filter((line): line is string => line !== null);
+
+  return `mailto:${PROFILE.email}?subject=${encodeURIComponent(
+    data.subject.trim() || 'Portfolio Inquiry',
+  )}&body=${encodeURIComponent(lines.join('\n'))}`;
+}
+
 export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectionProps) {
   const [form, setForm] = useState<FormState>({
     name: '',
@@ -258,6 +284,8 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
     message: '',
   });
   const [errors, setErrors] = useState<FormErrors>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
   const [submittedInquiry, setSubmittedInquiry] = useState<FormState | null>(null);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
@@ -343,19 +371,68 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
     }
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
+
     const validationErrors = validate(form);
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
       return;
     }
+
     setErrors({});
-    setSubmittedInquiry({ ...form });
+    setSubmitError('');
+    setIsSubmitting(true);
+
+    const fullPhone = formatFullPhone(form);
+    try {
+      const response = await fetch(
+        `https://formsubmit.co/ajax/${encodeURIComponent(PROFILE.email)}`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            name: form.name.trim(),
+            email: form.email.trim(),
+            _replyto: form.email.trim(),
+            phone: fullPhone || 'Not provided',
+            _subject: `[Portfolio Inquiry] ${form.subject.trim()}`,
+            subject: form.subject.trim(),
+            message: form.message.trim(),
+            _template: 'table',
+          }),
+        },
+      );
+
+      const data = (await response.json().catch(() => null)) as
+        | { success?: boolean | string; message?: string }
+        | null;
+
+      if (!response.ok || data?.success === false || data?.success === 'false') {
+        throw new Error(
+          data?.message || 'Unable to send directly right now. Please try your email app below.',
+        );
+      }
+
+      setSubmittedInquiry({ ...form });
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error && err.message
+          ? err.message
+          : 'Could not reach the mail service. You can send immediately via your email app below.',
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleReset = () => {
     setSubmittedInquiry(null);
+    setSubmitError('');
     setForm({
       name: '',
       countryCode: selectedCountry.code,
@@ -367,14 +444,7 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
     setErrors({});
   };
 
-  const submittedCountry = submittedInquiry
-    ? (COUNTRY_PHONE_FORMATS.find((c) => c.code === submittedInquiry.countryCode) ??
-      COUNTRY_PHONE_FORMATS[0])
-    : null;
-  const submittedFullPhone =
-    submittedInquiry && submittedInquiry.phone.trim() && submittedCountry
-      ? `${submittedCountry.dialCode} ${submittedInquiry.phone}`
-      : '';
+  const submittedFullPhone = submittedInquiry ? formatFullPhone(submittedInquiry) : '';
 
   return (
     <section id="contact" className="section-divider py-20 lg:py-24">
@@ -383,7 +453,7 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
           <p className="text-[14px] font-semibold text-[#FF014F] mb-2">
             Contact
           </p>
-          <h2 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-[-0.02em] text-[#1E2125]">
+          <h2 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-[-0.02em] text-[#1E2125] dark:text-[#F8FAFC]">
             Contact With Me
           </h2>
         </div>
@@ -393,8 +463,8 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
           <div className="lg:col-span-5 surface-card rounded-2xl p-7 sm:p-8 flex flex-col justify-between">
             <div>
               {/* Architectural Studio Banner */}
-              <div className="aspect-[16/9] w-full rounded-xl overflow-hidden bg-gradient-to-br from-[#DCE3EA] via-[#E9EEF3] to-[#F4F7FA] p-6 flex flex-col justify-between relative">
-                <svg
+              <div className="w-full rounded-xl overflow-hidden bg-gradient-to-br from-[#DCE3EA] via-[#E9EEF3] to-[#F4F7FA] dark:from-[#171722] dark:via-[#111119] dark:to-[#0A0A0F] dark:border dark:border-[#FF014F]/20 p-6 flex flex-col justify-between relative">
+                {/* <svg
                   aria-hidden="true"
                   viewBox="0 0 360 200"
                   className="absolute inset-0 w-full h-full opacity-45"
@@ -404,41 +474,41 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
                   <circle cx="305" cy="45" r="46" stroke="#FF014F" strokeOpacity="0.45" strokeWidth="1" />
                   <line x1="0" y1="145" x2="360" y2="145" stroke="#94A3B8" strokeWidth="0.75" />
                   <line x1="210" y1="0" x2="210" y2="200" stroke="#94A3B8" strokeWidth="0.75" />
-                </svg>
+                </svg> */}
 
-                <div className="relative z-10 flex items-center gap-2 text-[12px] font-semibold text-[#3C3E41]">
+                <div className="relative z-10 flex items-center gap-2 text-[12px] font-semibold text-[#3C3E41] dark:text-[#D4D4D8]">
                   <MapPin className="w-3.5 h-3.5 text-[#FF014F]" />
                   <span>{PROFILE.location}</span>
                 </div>
 
                 <div className="relative z-10">
-                  <p className="text-[13px] font-medium text-[#64707D]">
+                  <p className="text-[13px] font-medium text-[#64707D] dark:text-[#A1A1AA]">
                     Typical response time
                   </p>
-                  <p className="text-[20px] font-extrabold text-[#1E2125] font-[var(--font-display)]">
+                  <p className="text-[20px] font-extrabold text-[#1E2125] dark:text-[#F8FAFC] font-[var(--font-display)]">
                     Within 24 Hours
                   </p>
                 </div>
               </div>
 
-              <h3 className="mt-7 text-[26px] font-extrabold text-[#1E2125]">
+              <h3 className="mt-7 text-[26px] font-extrabold text-[#1E2125] dark:text-[#F8FAFC]">
                 {PROFILE.name}
               </h3>
-              <p className="mt-1 text-[14px] font-medium text-[#64707D]">
+              <p className="mt-1 text-[14px] font-medium text-[#64707D] dark:text-[#A1A1AA]">
                 {PROFILE.roleTitle}
               </p>
 
-              <p className="mt-5 text-[15px] leading-[1.7] text-[#3C3E41]">
+              <p className="mt-5 text-[15px] leading-[1.7] text-[#3C3E41] dark:text-[#D4D4D8]">
                 {PROFILE.availability}
               </p>
 
-              <p className="mt-3 text-[13px] leading-relaxed text-[#64707D]">
+              <p className="mt-3 text-[13px] leading-relaxed text-[#64707D] dark:text-[#A1A1AA]">
                 {PROFILE.fullAddress}
               </p>
 
               {/* Direct Contact Lines */}
-              <div className="mt-6 space-y-3 pt-5 border-t border-[#DCE1E7] text-[14px]">
-                <div className="flex items-center gap-3 text-[#3C3E41]">
+              <div className="mt-6 space-y-3 pt-5 border-t border-[#DCE1E7] dark:border-[#FF014F]/20 text-[14px]">
+                <div className="flex items-center gap-3 text-[#3C3E41] dark:text-[#D4D4D8]">
                   <Phone className="w-4 h-4 text-[#FF014F] shrink-0" />
                   <a
                     href={`tel:${PROFILE.phone.replace(/\s+/g, '')}`}
@@ -447,7 +517,18 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
                     {PROFILE.phone}
                   </a>
                 </div>
-                <div className="flex items-center justify-between gap-2 text-[#3C3E41]">
+                <div className="flex items-center gap-3 text-[#3C3E41] dark:text-[#D4D4D8]">
+                  <WhatsAppIcon className="w-4 h-4 text-[#16A34A] dark:text-[#22C55E] shrink-0" />
+                  <a
+                    href={PROFILE.socials.whatsapp}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-[#16A34A] dark:hover:text-[#22C55E] transition-colors font-medium tabular-nums"
+                  >
+                    WhatsApp · {PROFILE.phone}
+                  </a>
+                </div>
+                <div className="flex items-center justify-between gap-2 text-[#3C3E41] dark:text-[#D4D4D8]">
                   <div className="flex items-center gap-3 min-w-0">
                     <Mail className="w-4 h-4 text-[#FF014F] shrink-0" />
                     <a
@@ -461,7 +542,7 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
                     type="button"
                     onClick={handleCopyEmail}
                     aria-label="Copy email address"
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[12px] font-semibold text-[#64707D] hover:text-[#FF014F] transition-colors cursor-pointer shrink-0 min-h-[36px]"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[12px] font-semibold text-[#64707D] dark:text-[#A1A1AA] hover:text-[#FF014F] transition-colors cursor-pointer shrink-0 min-h-[36px]"
                   >
                     {copiedEmail ? (
                       <>
@@ -479,19 +560,37 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
               </div>
             </div>
 
-            {/* Social Row */}
-            <div className="mt-8 pt-6 border-t border-[#DCE1E7]">
-              <p className="text-[13px] font-semibold text-[#64707D] mb-4">
+            {/* Social & Direct Action Row */}
+            <div className="mt-8 pt-6 border-t border-[#DCE1E7] dark:border-[#FF014F]/20">
+              <p className="text-[13px] font-semibold text-[#64707D] dark:text-[#A1A1AA] mb-4">
                 Find with me
               </p>
-              <div className="flex items-center gap-3.5">
+              <div className="flex flex-wrap items-center gap-3.5">
+                <a
+                  href={PROFILE.socials.whatsapp}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Chat on WhatsApp ${PROFILE.phone}`}
+                  title={`WhatsApp (${PROFILE.phone})`}
+                  className="surface-btn w-12 h-12 rounded-lg flex items-center justify-center text-[#16A34A] dark:text-[#22C55E] hover:text-white"
+                >
+                  <WhatsAppIcon className="w-5 h-5" />
+                </a>
+                <a
+                  href={`tel:${PROFILE.phone.replace(/\s+/g, '')}`}
+                  aria-label={`Call ${PROFILE.phone}`}
+                  title={`Call ${PROFILE.phone}`}
+                  className="surface-btn w-12 h-12 rounded-lg flex items-center justify-center text-[#1E2125] dark:text-[#F8FAFC]"
+                >
+                  <Phone className="w-5 h-5" />
+                </a>
                 <a
                   href={PROFILE.socials.instagram}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={`Instagram ${PROFILE.instagramHandle}`}
                   title={`Instagram ${PROFILE.instagramHandle}`}
-                  className="surface-btn w-12 h-12 rounded-lg flex items-center justify-center text-[#1E2125]"
+                  className="surface-btn w-12 h-12 rounded-lg flex items-center justify-center text-[#1E2125] dark:text-[#F8FAFC]"
                 >
                   <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                     <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
@@ -500,40 +599,17 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
                   </svg>
                 </a>
                 <a
-                  href={PROFILE.socials.dribbble}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Dribbble"
-                  className="surface-btn w-12 h-12 rounded-lg flex items-center justify-center text-[#1E2125]"
-                >
-                  <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="12" cy="12" r="10" />
-                    <path d="M8.56 2.75c4.37 6.03 6.02 9.42 8.03 17.72m2.54-15.38c-3.72 4.35-8.94 5.66-16.88 5.85m19.5 1.9c-3.5-.93-6.63-.82-8.94 0-2.58.92-5.01 2.86-7.44 6.32" />
-                  </svg>
-                </a>
-                <a
                   href={PROFILE.socials.linkedin}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="LinkedIn"
-                  className="surface-btn w-12 h-12 rounded-lg flex items-center justify-center text-[#1E2125]"
+                  className="surface-btn w-12 h-12 rounded-lg flex items-center justify-center text-[#1E2125] dark:text-[#F8FAFC]"
                 >
                   <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
                     <rect x="2" y="9" width="4" height="12" />
                     <circle cx="4" cy="4" r="2" />
                   </svg>
-                </a>
-                <a
-                  href={PROFILE.socials.behance}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Behance"
-                  className="surface-btn w-12 h-12 rounded-lg flex items-center justify-center text-[#1E2125]"
-                >
-                  <span className="text-[14px] font-extrabold tracking-tight font-[var(--font-display)]">
-                    Bē
-                  </span>
                 </a>
               </div>
             </div>
@@ -543,20 +619,21 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
           <div className="lg:col-span-7 surface-card rounded-2xl p-7 sm:p-9">
             {submittedInquiry ? (
               <div className="h-full flex flex-col justify-center items-start py-8">
-                <div className="w-14 h-14 rounded-xl bg-white shadow-sm flex items-center justify-center text-[#15803D]">
+                <div className="w-14 h-14 rounded-xl bg-white dark:bg-[#191924] dark:border dark:border-[#FF014F]/25 shadow-sm flex items-center justify-center text-[#15803D] dark:text-[#22C55E]">
                   <CheckCircle2 className="w-7 h-7" />
                 </div>
-                <h3 className="mt-6 text-2xl font-extrabold text-[#1E2125]">
-                  Message Received
+                <h3 className="mt-6 text-2xl font-extrabold text-[#1E2125] dark:text-[#F8FAFC]">
+                  Message Sent
                 </h3>
-                <p className="mt-2.5 text-[15px] leading-[1.7] text-[#3C3E41] max-w-lg">
-                  Thank you, <span className="font-semibold text-[#1E2125]">{submittedInquiry.name}</span>. Your note regarding{' '}
-                  <span className="font-semibold text-[#1E2125]">&ldquo;{submittedInquiry.subject}&rdquo;</span> has been recorded. I will reply to{' '}
-                  <span className="font-semibold text-[#1E2125]">{submittedInquiry.email}</span>
+                <p className="mt-2.5 text-[15px] leading-[1.7] text-[#3C3E41] dark:text-[#D4D4D8] max-w-lg">
+                  Thank you, <span className="font-semibold text-[#1E2125] dark:text-[#F8FAFC]">{submittedInquiry.name}</span>. Your message regarding{' '}
+                  <span className="font-semibold text-[#1E2125] dark:text-[#F8FAFC]">&ldquo;{submittedInquiry.subject}&rdquo;</span> has been sent to{' '}
+                  <span className="font-semibold text-[#FF014F]">{PROFILE.email}</span>. I will reply to{' '}
+                  <span className="font-semibold text-[#1E2125] dark:text-[#F8FAFC]">{submittedInquiry.email}</span>
                   {submittedFullPhone && (
                     <>
                       {' '}or reach out at{' '}
-                      <span className="font-semibold text-[#1E2125] tabular-nums">
+                      <span className="font-semibold text-[#1E2125] dark:text-[#F8FAFC] tabular-nums">
                         {submittedFullPhone}
                       </span>
                     </>
@@ -568,16 +645,12 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
                   <button
                     type="button"
                     onClick={handleReset}
-                    className="surface-btn px-6 py-3 rounded-lg text-[14px] font-semibold text-[#1E2125] cursor-pointer min-h-[44px]"
+                    className="surface-btn px-6 py-3 rounded-lg text-[14px] font-semibold text-[#1E2125] dark:text-[#F8FAFC] cursor-pointer min-h-[44px]"
                   >
                     Send Another Message
                   </button>
                   <a
-                    href={`mailto:${PROFILE.email}?subject=${encodeURIComponent(submittedInquiry.subject)}&body=${encodeURIComponent(
-                      submittedFullPhone
-                        ? `Phone: ${submittedFullPhone}\n\n${submittedInquiry.message}`
-                        : submittedInquiry.message,
-                    )}`}
+                    href={buildMailtoHref(submittedInquiry)}
                     className="text-[14px] font-semibold text-[#FF014F] hover:underline py-2"
                   >
                     Open in Email App
@@ -590,7 +663,7 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
                   <div>
                     <label
                       htmlFor="contact-name"
-                      className="block text-[13px] font-semibold text-[#3C3E41] mb-2"
+                      className="block text-[13px] font-semibold text-[#3C3E41] dark:text-[#D4D4D8] mb-2"
                     >
                       Your Name
                     </label>
@@ -604,10 +677,10 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
                         if (errors.name) setErrors({ ...errors, name: undefined });
                       }}
                       placeholder="Alex Rivera"
-                      className="surface-input w-full rounded-lg px-4 py-3 text-[15px] text-[#1E2125] placeholder:text-[#9AA5B1]"
+                      className="surface-input w-full rounded-lg px-4 py-3 text-[15px] text-[#1E2125] dark:text-[#F4F4F5] placeholder:text-[#9AA5B1] dark:placeholder:text-[#71717A]"
                     />
                     {errors.name && (
-                      <p className="mt-1.5 flex items-center gap-1.5 text-[12px] font-medium text-[#C81E3A]">
+                      <p className="mt-1.5 flex items-center gap-1.5 text-[12px] font-medium text-[#C81E3A] dark:text-[#FB7185]">
                         <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                         <span>{errors.name}</span>
                       </p>
@@ -617,24 +690,37 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
                   <div>
                     <label
                       htmlFor="contact-phone"
-                      className="block text-[13px] font-semibold text-[#3C3E41] mb-2"
+                      className="block text-[13px] font-semibold text-[#3C3E41] dark:text-[#D4D4D8] mb-2"
                     >
-                      Phone Number <span className="text-[#64707D] font-normal">(Optional)</span>
+                      Phone Number <span className="text-[#64707D] dark:text-[#A1A1AA] font-normal">(Optional)</span>
                     </label>
                     <div className="flex items-stretch gap-2">
-                      <select
-                        id="contact-country"
-                        aria-label="Country dialing code"
-                        value={form.countryCode}
-                        onChange={(e) => handleCountryChange(e.target.value)}
-                        className="surface-input rounded-lg px-2.5 py-3 text-[14px] font-semibold text-[#1E2125] shrink-0 cursor-pointer tabular-nums max-w-[126px]"
-                      >
-                        {COUNTRY_PHONE_FORMATS.map((country) => (
-                          <option key={country.code} value={country.code}>
-                            {country.flag} {country.dialCode} ({country.code}) — {country.name}
-                          </option>
-                        ))}
-                      </select>
+                      <div className="relative surface-input rounded-lg shrink-0 focus-within:border-[#ff014f] focus-within:shadow-[0_0_0_3px_rgba(255,1,79,0.1)]">
+                        <div
+                          aria-hidden="true"
+                          className="h-full pl-3 pr-8 py-3 text-[14px] font-semibold text-[#1E2125] dark:text-[#F4F4F5] tabular-nums flex items-center gap-1.5 whitespace-nowrap pointer-events-none"
+                        >
+                          <span>{selectedCountry.flag}</span>
+                          <span>{selectedCountry.dialCode}</span>
+                        </div>
+                        <ChevronDown
+                          aria-hidden="true"
+                          className="w-4 h-4 text-[#64707D] dark:text-[#A1A1AA] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                        />
+                        <select
+                          id="contact-country"
+                          aria-label="Country dialing code"
+                          value={form.countryCode}
+                          onChange={(e) => handleCountryChange(e.target.value)}
+                          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer dark:bg-[#101016] dark:text-[#F4F4F5]"
+                        >
+                          {COUNTRY_PHONE_FORMATS.map((country) => (
+                            <option key={country.code} value={country.code}>
+                              {country.flag} {country.dialCode} ({country.code}) — {country.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
                       <input
                         id="contact-phone"
                         type="tel"
@@ -642,16 +728,16 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
                         value={form.phone}
                         onChange={(e) => handlePhoneChange(e.target.value)}
                         placeholder={selectedCountry.placeholder}
-                        className="surface-input w-full min-w-0 rounded-lg px-4 py-3 text-[15px] text-[#1E2125] placeholder:text-[#9AA5B1] tabular-nums"
+                        className="surface-input w-full min-w-0 rounded-lg px-4 py-3 text-[15px] text-[#1E2125] dark:text-[#F4F4F5] placeholder:text-[#9AA5B1] dark:placeholder:text-[#71717A] tabular-nums"
                       />
                     </div>
                     {errors.phone ? (
-                      <p className="mt-1.5 flex items-center gap-1.5 text-[12px] font-medium text-[#C81E3A]">
+                      <p className="mt-1.5 flex items-center gap-1.5 text-[12px] font-medium text-[#C81E3A] dark:text-[#FB7185]">
                         <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                         <span>{errors.phone}</span>
                       </p>
                     ) : (
-                      <p className="mt-1.5 text-[12px] text-[#64707D] tabular-nums">
+                      <p className="mt-1.5 text-[12px] text-[#64707D] dark:text-[#A1A1AA] tabular-nums">
                         {selectedCountry.name} ({selectedCountry.dialCode}) · Format:{' '}
                         {selectedCountry.patternLabel}
                       </p>
@@ -662,7 +748,7 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
                 <div>
                   <label
                     htmlFor="contact-email"
-                    className="block text-[13px] font-semibold text-[#3C3E41] mb-2"
+                    className="block text-[13px] font-semibold text-[#3C3E41] dark:text-[#D4D4D8] mb-2"
                   >
                     Email Address
                   </label>
@@ -675,10 +761,10 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
                       if (errors.email) setErrors({ ...errors, email: undefined });
                     }}
                     placeholder="you@company.com"
-                    className="surface-input w-full rounded-lg px-4 py-3 text-[15px] text-[#1E2125] placeholder:text-[#9AA5B1]"
+                    className="surface-input w-full rounded-lg px-4 py-3 text-[15px] text-[#1E2125] dark:text-[#F4F4F5] placeholder:text-[#9AA5B1] dark:placeholder:text-[#71717A]"
                   />
                   {errors.email && (
-                    <p className="mt-1.5 flex items-center gap-1.5 text-[12px] font-medium text-[#C81E3A]">
+                    <p className="mt-1.5 flex items-center gap-1.5 text-[12px] font-medium text-[#C81E3A] dark:text-[#FB7185]">
                       <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                       <span>{errors.email}</span>
                     </p>
@@ -688,7 +774,7 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
                 <div>
                   <label
                     htmlFor="contact-subject"
-                    className="block text-[13px] font-semibold text-[#3C3E41] mb-2"
+                    className="block text-[13px] font-semibold text-[#3C3E41] dark:text-[#D4D4D8] mb-2"
                   >
                     Subject
                   </label>
@@ -701,10 +787,10 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
                       if (errors.subject) setErrors({ ...errors, subject: undefined });
                     }}
                     placeholder="Product Redesign or Design System Inquiry"
-                    className="surface-input w-full rounded-lg px-4 py-3 text-[15px] text-[#1E2125] placeholder:text-[#9AA5B1]"
+                    className="surface-input w-full rounded-lg px-4 py-3 text-[15px] text-[#1E2125] dark:text-[#F4F4F5] placeholder:text-[#9AA5B1] dark:placeholder:text-[#71717A]"
                   />
                   {errors.subject && (
-                    <p className="mt-1.5 flex items-center gap-1.5 text-[12px] font-medium text-[#C81E3A]">
+                    <p className="mt-1.5 flex items-center gap-1.5 text-[12px] font-medium text-[#C81E3A] dark:text-[#FB7185]">
                       <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                       <span>{errors.subject}</span>
                     </p>
@@ -714,7 +800,7 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
                 <div>
                   <label
                     htmlFor="contact-message"
-                    className="block text-[13px] font-semibold text-[#3C3E41] mb-2"
+                    className="block text-[13px] font-semibold text-[#3C3E41] dark:text-[#D4D4D8] mb-2"
                   >
                     Your Message
                   </label>
@@ -727,22 +813,51 @@ export function ContactSection({ prefilledSubject, focusTrigger }: ContactSectio
                       if (errors.message) setErrors({ ...errors, message: undefined });
                     }}
                     placeholder="Tell me about your product, goals, and target timeline..."
-                    className="surface-input w-full rounded-lg px-4 py-3 text-[15px] text-[#1E2125] placeholder:text-[#9AA5B1] resize-y"
+                    className="surface-input w-full rounded-lg px-4 py-3 text-[15px] text-[#1E2125] dark:text-[#F4F4F5] placeholder:text-[#9AA5B1] dark:placeholder:text-[#71717A] resize-y"
                   />
                   {errors.message && (
-                    <p className="mt-1.5 flex items-center gap-1.5 text-[12px] font-medium text-[#C81E3A]">
+                    <p className="mt-1.5 flex items-center gap-1.5 text-[12px] font-medium text-[#C81E3A] dark:text-[#FB7185]">
                       <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                       <span>{errors.message}</span>
                     </p>
                   )}
                 </div>
 
+                {submitError && (
+                  <div
+                    role="alert"
+                    className="rounded-xl border border-[#C81E3A]/30 bg-[#FFF1F2] dark:bg-[#230E16] px-4 py-3.5 text-[13px] text-[#9F1239] dark:text-[#FDA4AF] space-y-2"
+                  >
+                    <p className="flex items-start gap-2 font-medium">
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                      <span>{submitError}</span>
+                    </p>
+                    <a
+                      href={buildMailtoHref(form)}
+                      className="inline-flex items-center gap-1.5 font-semibold text-[#FF014F] hover:underline"
+                    >
+                      <Mail className="w-3.5 h-3.5" />
+                      <span>Send directly via Email App ({PROFILE.email})</span>
+                    </a>
+                  </div>
+                )}
+
                 <button
                   type="submit"
-                  className="w-full py-4 px-6 rounded-lg bg-[#FF014F] text-white text-[14px] font-semibold tracking-wide shadow-[0_8px_20px_rgba(255,1,79,0.22)] hover:bg-[#D90042] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer min-h-[48px]"
+                  disabled={isSubmitting}
+                  className="w-full py-4 px-6 rounded-lg bg-[#FF014F] text-white text-[14px] font-semibold tracking-wide shadow-[0_8px_20px_rgba(255,1,79,0.22)] hover:bg-[#D90042] disabled:opacity-70 disabled:cursor-not-allowed transition-colors inline-flex items-center justify-center gap-2 cursor-pointer min-h-[48px]"
                 >
-                  <span>Send Message</span>
-                  <Send className="w-4 h-4" />
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Sending Message...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Send Message</span>
+                      <Send className="w-4 h-4" />
+                    </>
+                  )}
                 </button>
               </form>
             )}

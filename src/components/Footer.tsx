@@ -12,9 +12,7 @@ const FOOTER_LINKS: { id: PageId; label: string }[] = [
   { id: 'home', label: 'Home' },
   { id: 'about', label: 'About' },
   { id: 'services', label: 'Services' },
-  { id: 'works', label: 'Works' },
-  { id: 'students', label: 'Student Projects' },
-  { id: 'resume', label: 'Resume' },
+  { id: 'resume', label: 'Career Path' },
   { id: 'contact', label: 'Contact Us' },
 ];
 
@@ -42,17 +40,17 @@ export function Footer({ activePage, onNavigate }: FooterProps) {
             }}
             className="inline-flex flex-col items-center gap-3"
           >
-            <span className="w-12 h-12 rounded-full surface-card flex items-center justify-center text-base font-extrabold text-[#FF014F] border border-white/80 font-[var(--font-display)]">
+            <span className="w-12 h-12 rounded-full surface-card flex items-center justify-center text-base font-extrabold text-[#FF014F] border border-white/80 dark:border-[#FF014F]/35 font-[var(--font-display)]">
               {PROFILE.monogram}
             </span>
-            <span className="text-[18px] font-bold text-[#1E2125] font-[var(--font-display)]">
+            <span className="text-[18px] font-bold text-[#1E2125] dark:text-[#F8FAFC] font-[var(--font-display)]">
               {PROFILE.name}
             </span>
           </a>
 
           <nav
             aria-label="Footer navigation"
-            className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[14px] text-[#64707D]"
+            className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[14px] text-[#64707D] dark:text-[#A1A1AA]"
           >
             {FOOTER_LINKS.map((link) => {
               const isActive = activePage === link.id;
@@ -77,7 +75,7 @@ export function Footer({ activePage, onNavigate }: FooterProps) {
             })}
           </nav>
 
-          <p className="mt-6 text-[13px] text-[#64707D]">
+          <p className="mt-6 text-[13px] text-[#64707D] dark:text-[#A1A1AA]">
             &copy; {new Date().getFullYear()} {PROFILE.name}
             <span aria-hidden="true" className="mx-2">·</span>
             <a
