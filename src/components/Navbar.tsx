@@ -198,23 +198,20 @@ export function Navbar({
               type="button"
               onClick={onAdminClick}
               disabled={isAdminChecking}
-              title={
-                isAdminLoggedIn
-                  ? `Verified as ${PROFILE.email} — Open Client Leads`
-                  : `Verify with Google (${PROFILE.email})`
-              }
+              title={isAdminLoggedIn ? 'Open Dashboard' : 'Sign in'}
+              aria-label={isAdminLoggedIn ? 'Open Dashboard' : 'Sign in'}
               aria-current={activePage === 'admin' ? 'page' : undefined}
-              className={`hidden sm:inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-[12px] font-semibold transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer min-h-[42px] ${
+              className={`w-9 h-9 sm:w-[42px] sm:h-[42px] rounded-lg inline-flex items-center justify-center transition-all duration-150 shrink-0 cursor-pointer ${
                 activePage === 'admin'
                   ? 'bg-[#FF014F] text-white shadow-[4px_8px_18px_rgba(255,1,79,0.25)]'
                   : 'surface-btn text-[#1E2125] dark:text-[#F8FAFC]'
               }`}
             >
               {isAdminChecking ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <Loader2 className="w-[18px] h-[18px] animate-spin" />
               ) : (
                 <ShieldCheck
-                  className={`w-3.5 h-3.5 ${
+                  className={`w-[18px] h-[18px] ${
                     activePage === 'admin'
                       ? 'text-white'
                       : isAdminLoggedIn
@@ -223,7 +220,6 @@ export function Navbar({
                   }`}
                 />
               )}
-              <span>Admin</span>
             </button>
             <button
               type="button"
@@ -302,7 +298,7 @@ export function Navbar({
                 })}
               </nav>
             </div>
-            <div className="space-y-2.5">
+            <div className="flex items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => {
@@ -310,20 +306,21 @@ export function Navbar({
                   onAdminClick();
                 }}
                 disabled={isAdminChecking}
-                className="surface-btn w-full py-3 px-4 rounded-lg text-sm font-semibold text-[#1E2125] dark:text-[#F8FAFC] inline-flex items-center justify-center gap-2 cursor-pointer min-h-[44px]"
+                title={isAdminLoggedIn ? 'Open Dashboard' : 'Sign in'}
+                aria-label={isAdminLoggedIn ? 'Open Dashboard' : 'Sign in'}
+                className="surface-btn w-12 h-12 rounded-lg inline-flex items-center justify-center shrink-0 cursor-pointer"
               >
                 {isAdminChecking ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Loader2 className="w-5 h-5 animate-spin" />
                 ) : (
                   <ShieldCheck
-                    className={`w-4 h-4 ${
+                    className={`w-5 h-5 ${
                       isAdminLoggedIn
                         ? 'text-[#16A34A] dark:text-[#22C55E]'
                         : 'text-[#FF014F]'
                     }`}
                   />
                 )}
-                <span>{isAdminLoggedIn ? 'Admin · Leads' : 'Admin Login'}</span>
               </button>
               <button
                 type="button"
@@ -331,7 +328,7 @@ export function Navbar({
                   setMobileOpen(false);
                   onHireClick();
                 }}
-                className="w-full py-3.5 px-5 rounded-lg bg-[#FF014F] text-white text-sm font-semibold hover:bg-[#D90042] transition-colors cursor-pointer min-h-[44px]"
+                className="flex-1 py-3.5 px-5 rounded-lg bg-[#FF014F] text-white text-sm font-semibold hover:bg-[#D90042] transition-colors cursor-pointer min-h-[48px]"
               >
                 Contact Me
               </button>
