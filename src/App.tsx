@@ -16,6 +16,7 @@ import { HomeCtaSection } from './components/HomeCtaSection';
 import { HomeExperienceSection } from './components/HomeExperienceSection';
 import { HomeServicesSection } from './components/HomeServicesSection';
 import { HomeWhyMeSection } from './components/HomeWhyMeSection';
+import { HomeWorkflowSection } from './components/HomeWorkflowSection';
 import { Navbar } from './components/Navbar';
 import { NotFoundSection } from './components/NotFoundSection';
 import { PortfolioChatbot } from './components/PortfolioChatbot';
@@ -255,6 +256,11 @@ export default function App() {
               onServicesClick={() => navigateToPage('services')}
               onSelectService={(serviceTitle) =>
                 navigateToContact(`Service Inquiry: ${serviceTitle}`)
+              }
+            />
+            <HomeWorkflowSection
+              onStartProject={() =>
+                navigateToContact('New Project Inquiry — Idea Discussion')
               }
             />
             <HomeExperienceSection

@@ -215,6 +215,80 @@ export const SERVICES: ServiceItem[] = [
   },
 ];
 
+export interface WorkflowStep {
+  step: number;
+  numberLabel: string;
+  title: string;
+  description: string;
+  icon:
+    | 'idea'
+    | 'strategy'
+    | 'design'
+    | 'implementation'
+    | 'testing'
+    | 'security'
+    | 'launch';
+}
+
+export const WORKFLOW_STEPS: WorkflowStep[] = [
+  {
+    step: 1,
+    numberLabel: '01',
+    title: 'Idea Discussion',
+    description:
+      "Understand the client's vision, discuss requirements, identify challenges, and explore possibilities.",
+    icon: 'idea',
+  },
+  {
+    step: 2,
+    numberLabel: '02',
+    title: 'Goal & Strategy',
+    description:
+      'Define project objectives, target audience, scope, timeline, and success criteria.',
+    icon: 'strategy',
+  },
+  {
+    step: 3,
+    numberLabel: '03',
+    title: 'UI/UX Design',
+    description:
+      'Create wireframes, user journeys, layouts, and visually engaging designs.',
+    icon: 'design',
+  },
+  {
+    step: 4,
+    numberLabel: '04',
+    title: 'Implementation',
+    description:
+      'Transform designs into functional, responsive, and scalable applications.',
+    icon: 'implementation',
+  },
+  {
+    step: 5,
+    numberLabel: '05',
+    title: 'Testing & Quality Assurance',
+    description:
+      'Test functionality, responsiveness, browser compatibility, and performance.',
+    icon: 'testing',
+  },
+  {
+    step: 6,
+    numberLabel: '06',
+    title: 'Security Check',
+    description:
+      'Review authentication, data protection, API security, and potential vulnerabilities.',
+    icon: 'security',
+  },
+  {
+    step: 7,
+    numberLabel: '07',
+    title: 'Publish & Launch',
+    description:
+      'Deploy the project, configure hosting and domain, perform final checks, and go live.',
+    icon: 'launch',
+  },
+];
+
 export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
   {
     id: 'serene-mental-health-system',
