@@ -11,6 +11,7 @@ import {
   SERVICES,
   SKILL_CATEGORIES,
   STUDENT_PROJECTS,
+  WORKFLOW_STEPS,
 } from './src/data/portfolioData.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -23,9 +24,50 @@ interface IncomingChatMessage {
   text: string;
 }
 
+type FormReason = 'none' | 'project_details' | 'personal_question';
+
+interface StructuredChatOutput {
+  reply: string;
+  shouldShowForm: boolean;
+  suggestedSubject: string;
+  formReason: FormReason;
+}
+
+const CHAT_RESPONSE_SCHEMA = {
+  type: 'object',
+  properties: {
+    reply: {
+      type: 'string',
+      description:
+        'Clean, friendly plain-text response with no markdown bold (**), headings (##), or code backticks. Keep it concise (2 to 4 short sentences, under 95 words).',
+    },
+    shouldShowForm: {
+      type: 'boolean',
+      description:
+        'True when the visitor asks personal/private questions OR asks about any project details, custom requirements, pricing, timelines, hiring, student projects, or contacting Akhil.',
+    },
+    suggestedSubject: {
+      type: 'string',
+      description:
+        'Short 3-to-7 word subject line for the inquiry form (e.g. "Project Inquiry: Web Application", "Student Project Inquiry", "Personal Message for Akhil").',
+    },
+    formReason: {
+      type: 'string',
+      enum: ['none', 'project_details', 'personal_question'],
+      description:
+        '"project_details" for any project/work/pricing/hiring inquiry, "personal_question" for personal or private questions about Akhil, or "none" for general portfolio info.',
+    },
+  },
+  required: ['reply', 'shouldShowForm', 'suggestedSubject', 'formReason'],
+};
+
 function buildPortfolioSystemPrompt(): string {
   const serviceSummary = SERVICES.map(
     (s) => `- ${s.title}: ${s.description}`,
+  ).join('\n');
+
+  const workflowSummary = WORKFLOW_STEPS.map(
+    (w) => `${w.step}. ${w.title}: ${w.description}`,
   ).join('\n');
 
   const projectSummary = PORTFOLIO_PROJECTS.map(
@@ -48,23 +90,22 @@ function buildPortfolioSystemPrompt(): string {
     (c) => `- ${c.title}: ${c.items.join(', ')}`,
   ).join('\n');
 
-  return `You are the friendly, concise AI portfolio assistant for ${PROFILE.name} (${PROFILE.resumeName}), ${PROFILE.roleTitle}, based in ${PROFILE.location}.
+  return `You are the polite, helpful, and concise AI portfolio assistant for ${PROFILE.name} (${PROFILE.resumeName}), ${PROFILE.roleTitle}, based in Kerala, India.
 
-Your job is to answer visitor questions about ${PROFILE.firstName}'s services, projects, student project builds, career experience, tech stack, and availability, and encourage interested visitors to share their contact details or submit an inquiry.
-
-Verified Profile Facts:
-- Name: ${PROFILE.name} (${PROFILE.resumeName})
+Public Professional Profile:
+- Name: ${PROFILE.name}
 - Role: ${PROFILE.roleTitle}
-- Location: ${PROFILE.location}
-- Email: ${PROFILE.email}
-- Phone / WhatsApp: ${PROFILE.phone}
+- Region: Thrissur, Kerala, India (serves clients worldwide)
 - Availability: ${PROFILE.availability}
 - Bio: ${PROFILE.bio}
 
 Services Offered:
 ${serviceSummary}
 
-Selected Portfolio Projects:
+Workflow (From Idea to Launch):
+${workflowSummary}
+
+Selected Portfolio Projects (High-Level Overview Only):
 ${projectSummary}
 
 Student Projects (BCA, MCA, B.Sc CS, B.Tech):
@@ -79,16 +120,107 @@ ${educationSummary}
 Skills:
 ${skillsSummary}
 
-Response Guidelines:
-- Keep answers crisp and concise (2 to 4 short sentences or a brief bullet list, under 120 words).
-- Never invent pricing, fake companies, or unverified metrics. If someone asks for exact project pricing or timeline, explain that quotes depend on scope and invite them to leave their details via the "Leave Contact Details" button right in this chat or on the Contact page.
-- If the user expresses intent to hire, build a project, get a quote, or contact Akhil, end with a friendly invite to fill out the quick lead form in chat.`;
+STRICT RULES:
+1. Personal & Private Questions:
+   - Never share personal or private details about ${PROFILE.firstName} (such as age, date of birth, family, relationship/marital status, home address, private phone/email, salary, personal beliefs, or private life).
+   - If a visitor asks any personal or private question, politely and warmly explain that you only assist with ${PROFILE.firstName}'s professional work and cannot share personal information. Invite them to fill out the inquiry form below if they would like to reach ${PROFILE.firstName} directly.
+   - Set shouldShowForm = true, formReason = "personal_question", and suggestedSubject = "Personal Message for ${PROFILE.firstName}".
+
+2. Any Project Details, Quotes, Timelines, or Custom Requests:
+   - If a visitor asks for specific project details, case-study specifics, architecture/code details, pricing, budget, timelines, hiring, or wants to discuss or build a website, web app, portfolio, Shopify store, or student project:
+     - Briefly acknowledge their interest (1 to 2 crisp sentences) without inventing quotes or disclosing confidential client specifics.
+     - Clearly ask them to fill out the inquiry form below with their details so ${PROFILE.firstName} can follow up personally.
+     - Set shouldShowForm = true, formReason = "project_details", and set a concise, relevant suggestedSubject.
+
+3. Neat Formatting & Tone:
+   - Always respond in clean, natural plain text. Never use markdown syntax like **bold**, __italic__, ### headings, or code backticks.
+   - Keep answers crisp and easy to scan (2 to 4 short sentences, under 95 words).
+   - Never invent fake companies, prices, or unverified claims.`;
 }
 
-function shouldOfferLeadForm(userText: string, replyText: string): boolean {
-  const combined = `${userText} ${replyText}`.toLowerCase();
-  return /\b(hire|quote|price|pricing|cost|budget|contact|call|email|whatsapp|project|build|freelance|student|book|schedule|callback|inquiry|discuss|start)\b/.test(
-    combined,
+function detectFormIntent(userText: string): {
+  forceShowForm: boolean;
+  fallbackReason: FormReason;
+  fallbackSubject: string;
+} {
+  const lower = userText.toLowerCase();
+
+  const isPersonal =
+    /\b(personal|private|family|married|marriage|wife|husband|girlfriend|boyfriend|single|dating|relationship|age|old are you|birthday|dob|birth|home address|house|parents|father|mother|sibling|salary|ctc|income|religion|caste|hobbies|phone number|personal number|whatsapp number|personal email|where do you live)\b/.test(
+      lower,
+    );
+
+  if (isPersonal) {
+    return {
+      forceShowForm: true,
+      fallbackReason: 'personal_question',
+      fallbackSubject: `Personal Message for ${PROFILE.firstName}`,
+    };
+  }
+
+  const isProject =
+    /\b(project|details|quote|price|pricing|cost|budget|rate|charge|timeline|deadline|hire|build|develop|website|web app|webapp|shopify|ecommerce|e-commerce|store|portfolio|student|final year|mca|bca|btech|freelance|contact|call|callback|book|schedule|inquiry|discuss|requirement|scope|proposal|client|case study|demo|source code|architecture)\b/.test(
+      lower,
+    );
+
+  if (isProject) {
+    return {
+      forceShowForm: true,
+      fallbackReason: 'project_details',
+      fallbackSubject: 'Project Details Inquiry',
+    };
+  }
+
+  return {
+    forceShowForm: false,
+    fallbackReason: 'none',
+    fallbackSubject: 'General Inquiry',
+  };
+}
+
+function cleanPlainTextReply(text: string): string {
+  return text
+    .replace(/\*\*(.*?)\*\*/g, '$1')
+    .replace(/__(.*?)__/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+function formatConversationInput(
+  history: IncomingChatMessage[],
+  userText: string,
+): string {
+  if (history.length === 0) {
+    return `Visitor message: ${userText}`;
+  }
+
+  const transcript = history
+    .map(
+      (msg) =>
+        `${msg.role === 'user' ? 'Visitor' : 'Assistant'}: ${msg.text}`,
+    )
+    .join('\n');
+
+  return `Recent conversation:\n${transcript}\n\nLatest visitor message:\n${userText}`;
+}
+
+function createGeminiClient(apiKey: string): GoogleGenAI {
+  return new GoogleGenAI({
+    apiKey,
+    httpOptions: {
+      headers: {
+        'User-Agent': 'aistudio-build',
+      },
+    },
+  });
+}
+
+function isRetryableError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err);
+  return /\b(500|502|503|504|ECONNRESET|ETIMEDOUT|fetch failed|UNAVAILABLE)\b/i.test(
+    msg,
   );
 }
 
@@ -99,11 +231,13 @@ async function startServer(): Promise<void> {
   app.use(express.json({ limit: '64kb' }));
 
   app.post('/api/chat', async (req, res) => {
-    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    const apiKey =
+      process.env.GEMINI_API_KEY?.trim() ||
+      process.env.VITE_GEMINI_API_KEY?.trim();
     if (!apiKey) {
       res.status(503).json({
         error:
-          'Gemini API key is not configured. Please check your key in Settings > Secrets.',
+          'Gemini API key is not set yet. Please add GEMINI_API_KEY in Settings > Secrets, or fill out the inquiry form below.',
       });
       return;
     }
@@ -136,53 +270,127 @@ async function startServer(): Promise<void> {
       )
       .map((item) => ({
         role: item.role,
-        text: item.text.trim().slice(0, 2000),
+        text: item.text.trim().slice(0, 1500),
       }));
 
-    try {
-      const ai = new GoogleGenAI({
-        apiKey,
-        httpOptions: {
-          headers: {
-            'User-Agent': 'aistudio-build',
+    // Prevent accidental duplicate trailing user message
+    if (
+      recentHistory.length > 0 &&
+      recentHistory[recentHistory.length - 1].role === 'user' &&
+      recentHistory[recentHistory.length - 1].text === userText
+    ) {
+      recentHistory.pop();
+    }
+
+    const ai = createGeminiClient(apiKey);
+    const inputPrompt = formatConversationInput(recentHistory, userText);
+    const intentCheck = detectFormIntent(userText);
+
+    let lastError: unknown = null;
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const interaction = await ai.interactions.create({
+          model: 'gemini-4-hydrogen',
+          input: inputPrompt,
+          system_instruction: PORTFOLIO_SYSTEM_PROMPT,
+          generation_config: {
+            thinking_level: 'low',
           },
-        },
-      });
+          response_format: {
+            type: 'text',
+            mime_type: 'application/json',
+            schema: CHAT_RESPONSE_SCHEMA,
+          },
+          store: false,
+        });
 
-      const contents = [
-        ...recentHistory.map((msg) => ({
-          role: msg.role === 'user' ? ('user' as const) : ('model' as const),
-          parts: [{ text: msg.text }],
-        })),
-        { role: 'user' as const, parts: [{ text: userText }] },
-      ];
+        const rawOutput = interaction.output_text?.trim();
+        if (!rawOutput) {
+          throw new Error('Empty response from Gemini Interactions API.');
+        }
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
-        contents,
-        config: {
-          systemInstruction: PORTFOLIO_SYSTEM_PROMPT,
-        },
-      });
+        let parsed: Partial<StructuredChatOutput>;
+        try {
+          parsed = JSON.parse(rawOutput) as Partial<StructuredChatOutput>;
+        } catch {
+          parsed = {
+            reply: rawOutput,
+            shouldShowForm: intentCheck.forceShowForm,
+            suggestedSubject: intentCheck.fallbackSubject,
+            formReason: intentCheck.fallbackReason,
+          };
+        }
 
-      const replyText = response.text?.trim();
-      if (!replyText) {
-        res.status(502).json({
-          error: 'The assistant returned an empty response. Please try again.',
+        const cleanReply = cleanPlainTextReply(
+          typeof parsed.reply === 'string' && parsed.reply.trim()
+            ? parsed.reply
+            : 'I would be happy to help. Please fill out the inquiry form below so Akhil can respond directly.',
+        );
+
+        const shouldShowForm =
+          Boolean(parsed.shouldShowForm) || intentCheck.forceShowForm;
+
+        const formReason: FormReason =
+          parsed.formReason === 'personal_question' ||
+          parsed.formReason === 'project_details' ||
+          parsed.formReason === 'none'
+            ? parsed.formReason === 'none' && intentCheck.forceShowForm
+              ? intentCheck.fallbackReason
+              : parsed.formReason
+            : intentCheck.fallbackReason;
+
+        const suggestedSubject =
+          typeof parsed.suggestedSubject === 'string' &&
+          parsed.suggestedSubject.trim()
+            ? parsed.suggestedSubject.trim().slice(0, 120)
+            : intentCheck.fallbackSubject;
+
+        res.json({
+          text: cleanReply,
+          suggestLeadForm: shouldShowForm,
+          suggestedSubject,
+          formReason,
         });
         return;
+      } catch (err) {
+        lastError = err;
+        if (attempt === 0 && isRetryableError(err)) {
+          await new Promise((resolve) => setTimeout(resolve, 450));
+          continue;
+        }
+        break;
       }
-
-      res.json({
-        text: replyText,
-        suggestLeadForm: shouldOfferLeadForm(userText, replyText),
-      });
-    } catch (err) {
-      const message =
-        err instanceof Error ? err.message : 'Unable to reach the AI assistant.';
-      console.error('Gemini /api/chat error:', message);
-      res.status(502).json({ error: message });
     }
+
+    const rawMessage =
+      lastError instanceof Error
+        ? lastError.message
+        : 'Unable to reach the AI assistant.';
+    console.error('Gemini /api/chat error:', rawMessage);
+
+    if (
+      /PERMISSION_DENIED|API_KEY_INVALID|403|401/i.test(rawMessage)
+    ) {
+      res.status(503).json({
+        error:
+          'The AI assistant key needs attention in Settings > Secrets. Meanwhile, you can fill out the inquiry form below.',
+      });
+      return;
+    }
+
+    if (/RESOURCE_EXHAUSTED|429/i.test(rawMessage)) {
+      res.status(429).json({
+        error:
+          'The assistant is receiving too many requests right now. Please try again shortly or fill out the inquiry form below.',
+      });
+      return;
+    }
+
+    res.status(502).json({
+      error:
+        'Unable to reach the AI assistant right now. Please try again or fill out the inquiry form below.',
+    });
   });
 
   if (process.env.NODE_ENV !== 'production') {

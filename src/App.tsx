@@ -350,7 +350,9 @@ export default function App() {
       />
       {activePage !== 'admin' && (
         <PortfolioChatbot
-          onOpenContactPage={() => navigateToContact('Chatbot Inquiry')}
+          onOpenContactPage={(subject) =>
+            navigateToContact(subject || 'Chatbot Inquiry')
+          }
         />
       )}
     </div>
