@@ -27,17 +27,17 @@ interface PortfolioChatbotProps {
 }
 
 const QUICK_PROMPTS = [
+  'Hi! How are you?',
   'What services do you offer?',
   'How does your workflow work?',
   'I want to discuss a project',
-  'Tell me about Student Projects',
 ];
 
 function createWelcomeMessage(): ChatMessage {
   return {
     id: 'welcome',
     role: 'assistant',
-    text: `Hi! I'm ${PROFILE.firstName}'s portfolio assistant. Ask me about services, tech stack, or workflow—and for any project details or direct messages, I can open the quick inquiry form for you right here.`,
+    text: `Hi! I'm ${PROFILE.firstName}'s personal assistant. Say hello or ask me about his services, experience, and workflow—and for any project details or direct messages, I'll open the quick form for you.`,
     timestamp: Date.now(),
   };
 }
@@ -235,7 +235,7 @@ export function PortfolioChatbot({ onOpenContactPage }: PortfolioChatbotProps) {
               </span>
               <div className="min-w-0">
                 <p className="text-[14px] font-bold leading-tight truncate">
-                  {PROFILE.firstName}&apos;s Assistant
+                  {PROFILE.firstName}&apos;s Personal Assistant
                 </p>
                 <p className="text-[11px] text-white/75 mt-0.5 truncate">
                   Portfolio &amp; Inquiry Desk
@@ -524,7 +524,7 @@ export function PortfolioChatbot({ onOpenContactPage }: PortfolioChatbotProps) {
                   type="text"
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
-                  placeholder="Ask about services, workflow, or projects..."
+                  placeholder="Say hi, ask a question, or share a project idea..."
                   className="surface-input flex-1 rounded-xl px-3.5 py-2.5 text-[13px]"
                 />
                 <button
