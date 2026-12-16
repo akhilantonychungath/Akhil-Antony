@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Loader2, Menu, Moon, Phone, ShieldCheck, Sun, X } from 'lucide-react';
+import { Download, Loader2, Menu, Moon, Phone, ShieldCheck, Sun, X } from 'lucide-react';
 import type { PageId, ThemeMode } from '../App';
 import { PROFILE } from '../data/portfolioData';
 import { WhatsAppIcon } from './WhatsAppIcon';
@@ -221,6 +221,16 @@ export function Navbar({
                 />
               )}
             </button>
+            <a
+              href={PROFILE.resumePdfUrl}
+              download="Akhil_CA_Resume.pdf"
+              title="Download Resume (PDF)"
+              aria-label="Download Resume"
+              className="surface-btn h-9 sm:h-[42px] px-2.5 sm:px-3.5 rounded-lg inline-flex items-center justify-center gap-1.5 text-[13px] font-semibold text-[#1E2125] dark:text-[#F8FAFC] hover:text-[#FF014F] transition-colors duration-150 whitespace-nowrap shrink-0"
+            >
+              <Download className="w-4 h-4 text-[#FF014F] shrink-0" />
+              <span className="hidden sm:inline">Resume</span>
+            </a>
             <button
               type="button"
               onClick={onHireClick}
@@ -231,8 +241,8 @@ export function Navbar({
                   : 'bg-white dark:bg-[#14141C] hover:bg-[#FF014F] text-[#FF014F] dark:text-[#FF4D88] hover:text-white dark:border dark:border-[#FF014F]/35 shadow-[5px_5px_15px_#d1d9e6,-5px_-5px_15px_#ffffff] dark:shadow-[0_6px_18px_rgba(255,1,79,0.16)] hover:shadow-[4px_8px_18px_rgba(255,1,79,0.25)]'
               }`}
             >
-              <span className="hidden xl:inline">{PROFILE.email}</span>
-              <span className="xl:hidden">Hire Me</span>
+              <span className="hidden 2xl:inline">{PROFILE.email}</span>
+              <span className="2xl:hidden">Hire Me</span>
             </button>
             <button
               type="button"
@@ -298,40 +308,51 @@ export function Navbar({
                 })}
               </nav>
             </div>
-            <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileOpen(false);
-                  onAdminClick();
-                }}
-                disabled={isAdminChecking}
-                title={isAdminLoggedIn ? 'Open Dashboard' : 'Sign in'}
-                aria-label={isAdminLoggedIn ? 'Open Dashboard' : 'Sign in'}
-                className="surface-btn w-12 h-12 rounded-lg inline-flex items-center justify-center shrink-0 cursor-pointer"
+            <div className="space-y-2.5">
+              <a
+                href={PROFILE.resumePdfUrl}
+                download="Akhil_CA_Resume.pdf"
+                onClick={() => setMobileOpen(false)}
+                className="surface-btn w-full py-3 px-4 rounded-lg text-sm font-semibold text-[#1E2125] dark:text-[#F8FAFC] inline-flex items-center justify-center gap-2 min-h-[46px]"
               >
-                {isAdminChecking ? (
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                ) : (
-                  <ShieldCheck
-                    className={`w-5 h-5 ${
-                      isAdminLoggedIn
-                        ? 'text-[#16A34A] dark:text-[#22C55E]'
-                        : 'text-[#FF014F]'
-                    }`}
-                  />
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileOpen(false);
-                  onHireClick();
-                }}
-                className="flex-1 py-3.5 px-5 rounded-lg bg-[#FF014F] text-white text-sm font-semibold hover:bg-[#D90042] transition-colors cursor-pointer min-h-[48px]"
-              >
-                Contact Me
-              </button>
+                <Download className="w-4 h-4 text-[#FF014F]" />
+                <span>Download Resume</span>
+              </a>
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    onAdminClick();
+                  }}
+                  disabled={isAdminChecking}
+                  title={isAdminLoggedIn ? 'Open Dashboard' : 'Sign in'}
+                  aria-label={isAdminLoggedIn ? 'Open Dashboard' : 'Sign in'}
+                  className="surface-btn w-12 h-12 rounded-lg inline-flex items-center justify-center shrink-0 cursor-pointer"
+                >
+                  {isAdminChecking ? (
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                  ) : (
+                    <ShieldCheck
+                      className={`w-5 h-5 ${
+                        isAdminLoggedIn
+                          ? 'text-[#16A34A] dark:text-[#22C55E]'
+                          : 'text-[#FF014F]'
+                      }`}
+                    />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    onHireClick();
+                  }}
+                  className="flex-1 py-3.5 px-5 rounded-lg bg-[#FF014F] text-white text-sm font-semibold hover:bg-[#D90042] transition-colors cursor-pointer min-h-[48px]"
+                >
+                  Contact Me
+                </button>
+              </div>
             </div>
           </div>
         </div>
