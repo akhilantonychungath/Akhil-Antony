@@ -79,7 +79,7 @@ export const PROFILE = {
   firstName: 'Akhil',
   monogram: 'AA',
   greeting: 'Welcome to my world',
-  roles: ['Web Developer.', 'Product Manager.', 'UI/UX Designer.'],
+  roles: ['UI/UX Designer.', 'Web Developer.', 'Software Engineer.'],
   bio: 'Experienced React Frontend Developer with a strong background in designing, developing, and maintaining dynamic, responsive web applications using React.js, Next.js, TypeScript, Angular, and modern UI/UX principles. Bringing over three years of freelance web development experience alongside full-time software engineering.',
   location: 'Thrissur, Kerala, India · Working Worldwide',
   fullAddress: 'Chungath (H), Kakkad, Kunnamkulam (PO), Thrissur, Kerala — 680503',

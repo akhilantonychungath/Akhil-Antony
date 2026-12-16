@@ -396,7 +396,7 @@ export function HeroSection({
           <div className="relative w-full max-w-[1160px] mx-auto mt-2 sm:mt-3 min-h-[430px] sm:min-h-[545px] lg:min-h-[590px] xl:min-h-[625px] flex flex-col items-center justify-start">
             {/* Layer 1 (Top Bold Solid Crimson Sans — positioned cleanly above the portrait head) */}
             <h1 className="relative z-30 pointer-events-none select-none font-[var(--font-display)] font-extrabold text-[#FF014F] text-[clamp(2.15rem,6.2vw,5.6rem)] leading-[0.94] tracking-[-0.035em] mt-1 sm:mt-2 whitespace-nowrap">
-              Product Manager
+              UI/UX Designer
             </h1>
 
             {/* Layer 2 (Hollow Outlined Editorial Serif — sits behind head & shoulders) */}
@@ -418,13 +418,13 @@ export function HeroSection({
               </p>
             </div>
 
-            {/* Layer 3 (Cutout Designer Portrait — positioned below Product Manager with feathered edges blending into canvas) */}
+            {/* Layer 3 (Cutout Designer Portrait — positioned below UI/UX Designer with feathered edges blending into canvas) */}
             <div className="relative sm:absolute sm:top-[94px] lg:top-[116px] xl:top-[124px] sm:left-1/2 sm:-translate-x-1/2 z-20 w-[280px] sm:w-[410px] lg:w-[475px] xl:w-[500px] h-[330px] sm:h-[450px] lg:h-[475px] xl:h-[500px] mt-3 sm:mt-0 pointer-events-none flex justify-center overflow-hidden portrait-edge-smudge">
               {!cutoutError ? (
                 <>
                   <img
                     src={PROFILE.heroCutoutImage}
-                    alt={`${PROFILE.name}, Product Manager and Web Developer`}
+                    alt={`${PROFILE.name}, UI/UX Designer and Web Developer`}
                     referrerPolicy="no-referrer"
                     onError={() => setCutoutError(true)}
                     className="w-full h-full object-cover object-top portrait-bottom-fade animate-hero-portrait-rise select-none dark:brightness-[0.94] dark:contrast-[1.04]"

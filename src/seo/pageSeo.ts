@@ -12,9 +12,9 @@ const DEFAULT_ROBOTS =
 
 export const PAGE_SEO: Record<PageId, PageSeoConfig> = {
   home: {
-    title: 'Akhil Antony — Product Manager & Web Developer Portfolio',
+    title: 'Akhil Antony — UI/UX Designer & Web Developer Portfolio',
     description:
-      'Akhil Antony (Akhil C A) — Product Manager, Web Developer, and Software Engineer in Thrissur, Kerala. Building high-performance web applications, websites, portfolios, and Shopify stores with React, Next.js & UI/UX design.',
+      'Akhil Antony (Akhil C A) — UI/UX Designer, Web Developer, and Software Engineer in Thrissur, Kerala. Building high-performance web applications, websites, portfolios, and Shopify stores with React, Next.js & UI/UX design.',
     robots: DEFAULT_ROBOTS,
     path: '/',
   },
