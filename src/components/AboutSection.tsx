@@ -322,7 +322,7 @@ export function AboutSection({ onContactClick }: AboutSectionProps) {
                 </a>
                 <a
                   href={PROFILE.resumePdfUrl}
-                  download="Akhil_CA_Resume.pdf"
+                  download="Akhil_Antony_Resume.pdf"
                   className="w-full lg:w-auto surface-btn inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg text-[14px] font-semibold text-[#1E2125] dark:text-[#F8FAFC] whitespace-nowrap shrink-0 min-h-[44px]"
                 >
                   <Download className="w-4 h-4" />

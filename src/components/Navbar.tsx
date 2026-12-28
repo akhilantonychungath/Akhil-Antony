@@ -223,7 +223,7 @@ export function Navbar({
             </button>
             <a
               href={PROFILE.resumePdfUrl}
-              download="Akhil_CA_Resume.pdf"
+              download="Akhil_Antony_Resume.pdf"
               title="Download Resume (PDF)"
               aria-label="Download Resume"
               className="surface-btn h-9 sm:h-[42px] px-2.5 sm:px-3.5 rounded-lg inline-flex items-center justify-center gap-1.5 text-[13px] font-semibold text-[#1E2125] dark:text-[#F8FAFC] hover:text-[#FF014F] transition-colors duration-150 whitespace-nowrap shrink-0"
@@ -311,7 +311,7 @@ export function Navbar({
             <div className="space-y-2.5">
               <a
                 href={PROFILE.resumePdfUrl}
-                download="Akhil_CA_Resume.pdf"
+                download="Akhil_Antony_Resume.pdf"
                 onClick={() => setMobileOpen(false)}
                 className="surface-btn w-full py-3 px-4 rounded-lg text-sm font-semibold text-[#1E2125] dark:text-[#F8FAFC] inline-flex items-center justify-center gap-2 min-h-[46px]"
               >

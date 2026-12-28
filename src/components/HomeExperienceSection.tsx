@@ -23,7 +23,7 @@ export function HomeExperienceSection({
               Professional Experience
             </h2>
             <p className="mt-4 text-[15px] sm:text-[16px] leading-[1.72] text-[#3C3E41] dark:text-[#D4D4D8]">
-              Over six years across UI/UX design, digital web strategy, and full-time React &amp; Next.js frontend engineering—paired with three-plus years of freelance web application delivery.
+              Over six years across UI/UX design, digital media strategy, and full-time React &amp; Next.js software engineering—delivering scalable, high-performance web applications.
             </p>
 
             <div className="mt-7 surface-card rounded-2xl p-6 space-y-3">
@@ -49,7 +49,7 @@ export function HomeExperienceSection({
               </button>
               <a
                 href={PROFILE.resumePdfUrl}
-                download="Akhil_CA_Resume.pdf"
+                download="Akhil_Antony_Resume.pdf"
                 className="w-full lg:w-auto surface-btn inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg text-[14px] font-semibold text-[#1E2125] dark:text-[#F8FAFC] whitespace-nowrap shrink-0 min-h-[44px]"
               >
                 <Download className="w-4 h-4" />

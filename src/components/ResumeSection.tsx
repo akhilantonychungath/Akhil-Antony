@@ -69,7 +69,7 @@ export function ResumeSection() {
           </h2>
           <a
             href={PROFILE.resumePdfUrl}
-            download="Akhil_CA_Resume.pdf"
+            download="Akhil_Antony_Resume.pdf"
             className="mt-5 surface-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-[13px] font-semibold text-[#1E2125] dark:text-[#F8FAFC] whitespace-nowrap shrink-0 min-h-[42px]"
           >
             <Download className="w-4 h-4" />
@@ -126,7 +126,7 @@ export function ResumeSection() {
                     {PROFILE.bio}
                   </p>
                   <p className="mt-3 text-[15px] leading-[1.7] text-[#3C3E41] dark:text-[#D4D4D8]">
-                    Seasoned in software design, installation, testing, and maintenance across web platforms, programming languages, and embedded systems—integrating modern AI-assisted workflows to deliver clean, scalable digital solutions.
+                    Additionally, a Software Developer with expertise in software design, installation, testing, and maintenance across various platforms and programming languages. Demonstrated ability to integrate technologies, streamline workflows, and deliver impactful digital solutions.
                   </p>
                 </div>
               </div>
