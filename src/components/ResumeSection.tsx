@@ -125,9 +125,6 @@ export function ResumeSection() {
                   <p className="mt-3 text-[15px] leading-[1.7] text-[#3C3E41] dark:text-[#D4D4D8]">
                     {PROFILE.bio}
                   </p>
-                  <p className="mt-3 text-[15px] leading-[1.7] text-[#3C3E41] dark:text-[#D4D4D8]">
-                    Additionally, a Software Developer with expertise in software design, installation, testing, and maintenance across various platforms and programming languages. Demonstrated ability to integrate technologies, streamline workflows, and deliver impactful digital solutions.
-                  </p>
                 </div>
               </div>
               <TimelineColumn
@@ -142,13 +139,13 @@ export function ResumeSection() {
             <div className="space-y-10">
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-12">
                 <SkillGroup
-                  kicker="Front-End & UI/UX Craft"
-                  heading="Frontend & Design Skills"
+                  kicker="Product Lifecycle & Agile Delivery"
+                  heading="Product & Delivery Skills"
                   skills={DESIGN_SKILLS}
                 />
                 <SkillGroup
-                  kicker="APIs, Quality & Full-Stack"
-                  heading="Engineering & Delivery Skills"
+                  kicker="Frontend, APIs & Analytics"
+                  heading="Technical & Delivery Stack"
                   skills={TECHNICAL_SKILLS}
                 />
               </div>
@@ -191,7 +188,7 @@ export function ResumeSection() {
                       03. AI-Powered Development Workflows
                     </h4>
                     <p className="mt-2.5 text-[15px] leading-[1.68] text-[#3C3E41] dark:text-[#D4D4D8]">
-                      Leveraging Google AI Studio, OpenAI Codex, and Google Antigravity for AI-assisted coding, debugging, code refactoring, and rapid prototyping to accelerate project delivery.
+                      Leveraging Claude, Google AI Studio, OpenAI Codex, and Google Antigravity for AI-assisted coding support, debugging, refactoring, and rapid prototyping to improve development efficiency.
                     </p>
                   </div>
                 </div>

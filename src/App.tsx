@@ -17,6 +17,7 @@ import { HomeExperienceSection } from './components/HomeExperienceSection';
 import { HomeServicesSection } from './components/HomeServicesSection';
 import { HomeWhyMeSection } from './components/HomeWhyMeSection';
 import { HomeWorkflowSection } from './components/HomeWorkflowSection';
+import { MyAppsSection } from './components/MyAppsSection';
 import { Navbar } from './components/Navbar';
 import { NotFoundSection } from './components/NotFoundSection';
 import { PortfolioChatbot } from './components/PortfolioChatbot';
@@ -31,11 +32,13 @@ import {
 } from './lib/firebase';
 import { applyPageSeo } from './seo/pageSeo';
 import { recordLoginAttempt } from './services/loginAttemptsService';
+import type { MyAppCategoryId } from './data/portfolioData';
 
 export type PageId =
   | 'home'
   | 'about'
   | 'services'
+  | 'apps'
   | 'students'
   | 'resume'
   | 'contact'
@@ -46,6 +49,7 @@ const VALID_PAGES: Exclude<PageId, 'not-found'>[] = [
   'home',
   'about',
   'services',
+  'apps',
   'students',
   'resume',
   'contact',
@@ -54,6 +58,7 @@ const VALID_PAGES: Exclude<PageId, 'not-found'>[] = [
 
 function resolveAlias(raw: string): PageId | null {
   if (!raw || raw === 'home') return 'home';
+  if (raw === 'my-apps') return 'apps';
   if (raw === 'student-projects') return 'students';
   if (raw === 'career-path') return 'resume';
   if (raw === 'leads') return 'admin';
@@ -94,6 +99,9 @@ function getInitialTheme(): ThemeMode {
 
 export default function App() {
   const [activePage, setActivePage] = useState<PageId>(() => getPageFromLocation());
+  const [selectedAppCategory, setSelectedAppCategory] = useState<
+    'all' | MyAppCategoryId
+  >('all');
   const [prefilledSubject, setPrefilledSubject] = useState('');
   const [contactFocusTrigger, setContactFocusTrigger] = useState(0);
   const [theme, setTheme] = useState<ThemeMode>(() => getInitialTheme());
@@ -171,6 +179,11 @@ export default function App() {
     navigateToPage('contact');
   };
 
+  const navigateToAppCategory = (category: 'all' | MyAppCategoryId) => {
+    setSelectedAppCategory(category);
+    navigateToPage('apps');
+  };
+
   const handleAdminGoogleSignIn = async () => {
     setAdminAuthError('');
     setIsAdminSigningIn(true);
@@ -231,7 +244,9 @@ export default function App() {
       <GoldenWaveStar theme={theme} />
       <Navbar
         activePage={activePage}
+        activeAppCategory={selectedAppCategory}
         onNavigate={navigateToPage}
+        onSelectAppCategory={navigateToAppCategory}
         onHireClick={() => navigateToContact('New Project Inquiry')}
         onAdminClick={handleAdminButtonClick}
         isAdminLoggedIn={isAdminLoggedIn}
@@ -290,6 +305,14 @@ export default function App() {
               navigateToContact(`Service Inquiry: ${serviceTitle}`)
             }
             onNavigatePage={(page) => navigateToPage(page)}
+          />
+        )}
+
+        {activePage === 'apps' && (
+          <MyAppsSection
+            activeCategory={selectedAppCategory}
+            onCategoryChange={setSelectedAppCategory}
+            onInquireApp={(subject) => navigateToContact(subject)}
           />
         )}
 

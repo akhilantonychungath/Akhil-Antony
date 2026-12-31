@@ -13,6 +13,7 @@ const FOOTER_LINKS: { id: PageId; label: string }[] = [
   { id: 'home', label: 'Home' },
   { id: 'about', label: 'About' },
   { id: 'services', label: 'Services' },
+  { id: 'apps', label: 'My Apps' },
   { id: 'resume', label: 'Career Path' },
   { id: 'contact', label: 'Contact Us' },
 ];

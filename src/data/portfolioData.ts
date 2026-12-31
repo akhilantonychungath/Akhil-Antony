@@ -75,12 +75,12 @@ export interface SkillCategoryGroup {
 export const PROFILE = {
   name: 'Akhil Antony',
   resumeName: 'Akhil C A',
-  roleTitle: 'React Frontend Developer & UI/UX Designer',
+  roleTitle: 'Product-Focused Software Engineer | React Frontend Developer',
   firstName: 'Akhil',
   monogram: 'AA',
   greeting: 'Welcome to my world',
-  roles: ['UI/UX Designer.', 'Web Developer.', 'Software Engineer.'],
-  bio: 'Experienced React Frontend Developer with a strong background in designing, developing, and maintaining dynamic and responsive web applications. Adept at utilizing modern frontend technologies, UI/UX principles, and performance optimization to create seamless user experiences. Passionate about crafting high-performance web applications with clean, scalable code.',
+  roles: ['Product Manager.', 'Web Developer.', 'Software Engineer.'],
+  bio: 'Software Engineer and React Frontend Developer with experience building responsive web applications and working across UI/UX design and software delivery. Combines hands-on technical knowledge with a product-focused approach to understanding user needs, translating requirements into features, and supporting the journey from planning and design through development, testing, deployment, and improvement. Interested in Product Management opportunities where technical understanding, user experience, cross-functional collaboration, and structured execution can contribute to successful digital products.',
   location: 'Thrissur, Kerala, India · Working Worldwide',
   fullAddress: 'Chungath (H), Kakkad, Kunnamkulam (PO), Thrissur, Kerala — 680503',
   shortLocation: 'based in Thrissur, Kerala',
@@ -89,7 +89,7 @@ export const PROFILE = {
   email: 'akhilantonychungath@gmail.com',
   phone: '+91 8304050083',
   instagramHandle: '@akhilantonychungath',
-  resumePdfUrl: '/assets/aistudio/Akhil_antonyResume_2dd0a7ee.pdf',
+  resumePdfUrl: '/assets/aistudio/Akhil_Antony_Product_Focused_Resume_0573b87e.pdf',
   heroImage: '/assets/aistudio/akhil-antony_336e0389.png',
   heroCutoutImage: '/assets/aistudio/akhil-antony_336e0389.png',
   socials: {
@@ -562,6 +562,102 @@ export const EDUCATION_TIMELINE: TimelineEntry[] = [
   },
 ];
 
+export type MyAppCategoryId =
+  | 'my-projects'
+  | 'portfolio'
+  | 'commercial'
+  | 'erp';
+
+export interface MyAppCategory {
+  id: MyAppCategoryId;
+  title: string;
+  description: string;
+  emptyMessage: string;
+  ctaLabel: string;
+  inquirySubject: string;
+}
+
+export const MY_APP_CATEGORIES: MyAppCategory[] = [
+  {
+    id: 'my-projects',
+    title: 'My Projects',
+    description:
+      'Personal web applications and product builds created from idea to deployment.',
+    emptyMessage: 'Personal projects will be added here soon.',
+    ctaLabel: 'Request a Custom App',
+    inquirySubject: 'Custom App Inquiry',
+  },
+  {
+    id: 'portfolio',
+    title: 'Portfolio',
+    description:
+      'Personal branding sites and responsive showcase websites built for individuals and creatives.',
+    emptyMessage: 'Portfolio projects will be added here soon.',
+    ctaLabel: 'Discuss a Portfolio Project',
+    inquirySubject: 'Portfolio Project Inquiry',
+  },
+  {
+    id: 'commercial',
+    title: 'Commercial Project',
+    description:
+      'Business-focused web applications designed for real customers, reliability, and scale.',
+    emptyMessage: 'Commercial projects will be added here soon.',
+    ctaLabel: 'Discuss a Commercial Project',
+    inquirySubject: 'Commercial Project Inquiry',
+  },
+  {
+    id: 'erp',
+    title: 'ERP Projects',
+    description:
+      'Structured business management, inventory, billing, and workflow systems for teams.',
+    emptyMessage: 'ERP projects will be added here soon.',
+    ctaLabel: 'Discuss an ERP Project',
+    inquirySubject: 'ERP Project Inquiry',
+  },
+];
+
+export interface MyAppItem {
+  id: string;
+  categoryId: MyAppCategoryId;
+  name: string;
+  subtitle: string;
+  category: string;
+  platform: string;
+  role: string;
+  image: string;
+  shortDescription: string;
+  overview: string;
+  keyFeatures: string[];
+  techStack: string[];
+  inquirySubject: string;
+}
+
+export const MY_APPS: MyAppItem[] = [
+  {
+    id: 'veg-farm',
+    categoryId: 'my-projects',
+    name: 'Veg Farm',
+    subtitle: 'Farm Management & Fresh Produce Web App',
+    category: 'My Projects',
+    platform: 'Web & Mobile Responsive',
+    role: 'Product Design & Frontend Development',
+    image: '/src/assets/images/my_app_veg_farm_1798713619172.jpg',
+    shortDescription:
+      'A simple, responsive web app built for managing vegetable farm plots, tracking daily harvests, and organizing fresh produce stock.',
+    overview:
+      'Veg Farm is a personal app designed to streamline everyday farm operations in one clear interface—from monitoring planted beds and watering schedules to keeping track of harvested vegetables and produce availability.',
+    keyFeatures: [
+      'Clean dashboard overview for active garden beds, crops, and daily tasks',
+      'Harvest logging to record collected produce quantities and dates',
+      'Watering, planting, and seasonal care reminders',
+      'Simple produce inventory tracking for fresh stock readiness',
+      'Mobile-friendly layout usable outdoors on phones and tablets',
+    ],
+    techStack: ['React.js', 'TypeScript', 'Tailwind CSS', 'Firebase'],
+    inquirySubject: 'Inquiry about Veg Farm App',
+  },
+];
+
 export const EXPERIENCE_TIMELINE: TimelineEntry[] = [
   {
     id: 'exp-iomarket',
@@ -570,17 +666,13 @@ export const EXPERIENCE_TIMELINE: TimelineEntry[] = [
     period: 'November 2021 – Present',
     highlight: 'React & Next.js',
     description:
-      'Developing and maintaining React-based web applications and single-page applications (SPAs) with optimized performance and user experience.',
+      'Developing and maintaining React-based web applications with a focus on usability, responsive interfaces, performance, and quality releases.',
     bullets: [
-      'Developed and maintained React-based web applications with optimized performance and user experience.',
-      'Built and implemented single-page applications (SPAs) using React.js, Redux, and Next.js.',
-      'Developed reusable React components to ensure modular and maintainable code.',
-      'Integrated third-party APIs and RESTful services to enhance application functionality.',
-      'Utilized AJAX and JSON for efficient data exchange between frontend and backend.',
-      'Ensured cross-browser compatibility and responsiveness for web applications.',
-      'Created interactive UI components with React Hooks and Context API.',
-      'Debugged and optimized React applications for improved speed and efficiency.',
-      'Implemented SEO strategies to enhance website visibility and performance.',
+      'Developed and maintained React-based web applications, focusing on usability, responsive interfaces, and performance.',
+      'Built single-page applications using React.js, Redux, and Next.js, and developed reusable components for maintainable products.',
+      'Integrated third-party and RESTful APIs and worked with backend data using AJAX and JSON.',
+      'Collaborated on UI implementation and application improvements, troubleshooting issues and supporting quality releases.',
+      'Worked with React Hooks and Context API to build interactive user interfaces; supported SEO and performance improvements.',
     ],
   },
   {
@@ -590,12 +682,10 @@ export const EXPERIENCE_TIMELINE: TimelineEntry[] = [
     period: 'February 2021 – November 2021',
     highlight: 'Web & Digital',
     description:
-      'Led digital media strategy and developed a mobile-responsive company website while automating repetitive workflows using JavaScript.',
+      'Supported digital media strategy, responsive web development, and workflow automation using JavaScript.',
     bullets: [
-      'Created and executed a digital media strategy that increased audience engagement.',
-      'Designed and developed a mobile-responsive website for the company.',
-      'Managed digital presence through social media, website content, and branding.',
-      'Automated repetitive tasks using JavaScript scripts, improving workflow efficiency.',
+      'Supported digital media strategy and audience engagement through social media, website content, and branding.',
+      'Designed and developed a mobile-responsive company website and automated repetitive tasks using JavaScript.',
     ],
   },
   {
@@ -605,55 +695,96 @@ export const EXPERIENCE_TIMELINE: TimelineEntry[] = [
     period: 'January 2020 – February 2021',
     highlight: 'UI/UX & Frontend',
     description:
-      'Dedicated UI/UX designer focused on understanding user needs and translating them into intuitive designs. Used user research to inform design decisions and fixed responsive layout issues.',
+      'Designed user-focused interfaces informed by user needs and research inputs while building responsive, interactive web pages.',
     bullets: [
-      'Utilized HTML, CSS, and JavaScript to create visually appealing and interactive web pages.',
-      'Implemented custom animations and transitions to improve user experience.',
+      'Designed user-focused interfaces, using user needs and research inputs to inform design decisions.',
+      'Created responsive web pages with HTML, CSS, and JavaScript, and implemented animations and transitions to improve usability.',
     ],
   },
 ];
 
 export const DESIGN_SKILLS: SkillMetric[] = [
-  { name: 'React.js, Next.js & TypeScript', level: 96 },
-  { name: 'HTML, CSS, Tailwind CSS & Material-UI', level: 95 },
-  { name: 'Redux, Context API, Zustand & Recoil', level: 92 },
-  { name: 'Figma, Adobe XD, Sketch & Canva', level: 90 },
-  { name: 'Angular, Bootstrap, XML & XSLT', level: 86 },
+  { name: 'Requirement Understanding & Product Lifecycle', level: 92 },
+  { name: 'Feature Planning, Prioritization & User Stories', level: 90 },
+  { name: 'User-Centric Problem Solving & UX Collaboration', level: 94 },
+  { name: 'Agile / Scrum, Backlog & Sprint Coordination', level: 88 },
+  { name: 'Release Coordination, QA & Stakeholder Communication', level: 90 },
 ];
 
 export const TECHNICAL_SKILLS: SkillMetric[] = [
-  { name: 'RESTful APIs, JSON & AJAX Integration', level: 94 },
-  { name: 'Code Splitting, Lazy Loading & Lighthouse Audits', level: 92 },
-  { name: 'Git, GitHub, Bitbucket, GitLab, Docker & CI/CD', level: 89 },
-  { name: 'WordPress, Firebase, Strapi & Sanity CMS', level: 88 },
-  { name: 'Node.js, Express.js, C# (.NET), SQL & PostgreSQL', level: 84 },
+  { name: 'React.js, Next.js, TypeScript & Tailwind CSS', level: 96 },
+  { name: 'Redux, Context API, Zustand & Recoil', level: 92 },
+  { name: 'REST APIs, JSON, AJAX, Node.js, Express.js & SQL', level: 88 },
+  { name: 'Jira, GitHub, CI/CD Pipelines & Firebase Hosting', level: 90 },
+  { name: 'Google Analytics, Lighthouse, Jest & RTL', level: 86 },
 ];
 
 export const SKILL_CATEGORIES: SkillCategoryGroup[] = [
   {
+    id: 'cat-product',
+    title: 'Product & Delivery',
+    subtitle: 'Strategy & Execution',
+    items: [
+      'Requirement understanding',
+      'Product lifecycle awareness',
+      'Feature planning and prioritization',
+      'User stories and acceptance criteria',
+      'User-centric problem solving',
+      'UX collaboration',
+      'Release coordination',
+      'Product improvement',
+    ],
+  },
+  {
+    id: 'cat-ways-of-working',
+    title: 'Ways of Working & Analytics',
+    subtitle: 'Collaboration & Tracking',
+    items: [
+      'Agile/Scrum fundamentals',
+      'Task and backlog tracking',
+      'Cross-functional collaboration',
+      'Stakeholder communication',
+      'Sprint coordination',
+      'Testing and quality checks',
+      'Jira',
+      'GitHub',
+      'Google Analytics',
+    ],
+  },
+  {
     id: 'cat-frontend',
-    title: 'Front-End Technologies',
-    subtitle: 'Core UI Engineering',
+    title: 'Frontend & Hosting',
+    subtitle: 'UI Engineering & Deployment',
     items: [
       'HTML',
       'CSS',
-      'XML',
-      'XSLT',
-      'Bootstrap',
       'JavaScript',
       'TypeScript',
       'React.js',
       'Next.js',
       'Angular',
       'Tailwind CSS',
+      'Bootstrap',
       'Material-UI',
+      'Web hosting',
+      'Deployment workflows',
+      'CI/CD pipelines',
+      'Firebase Hosting',
     ],
   },
   {
-    id: 'cat-state-cms',
-    title: 'State Management & CMS',
-    subtitle: 'Data & Content Platforms',
+    id: 'cat-backend',
+    title: 'Backend, State & Platforms',
+    subtitle: 'Data & CMS Ecosystems',
     items: [
+      'C# (.NET)',
+      'Node.js',
+      'Express.js',
+      'SQL',
+      'PostgreSQL',
+      'REST APIs',
+      'JSON',
+      'AJAX',
       'Redux',
       'Context API',
       'Zustand',
@@ -665,52 +796,36 @@ export const SKILL_CATEGORIES: SkillCategoryGroup[] = [
     ],
   },
   {
-    id: 'cat-backend',
-    title: 'Back-End Technologies',
-    subtitle: 'Server & Persistence',
-    items: ['C# (.NET)', 'SQL', 'PostgreSQL', 'Node.js', 'Express.js'],
-  },
-  {
     id: 'cat-design',
-    title: 'UI/UX & Design Tools',
-    subtitle: 'Visual Craft & Prototyping',
-    items: ['Figma', 'Adobe XD', 'Canva', 'Sketch'],
-  },
-  {
-    id: 'cat-quality',
-    title: 'Tools, APIs & Quality',
-    subtitle: 'DevOps & Quality Assurance',
+    title: 'Design & Quality',
+    subtitle: 'Visual Craft, Testing & Speed',
     items: [
-      'Git',
-      'GitHub',
-      'Bitbucket',
-      'GitLab',
-      'CI/CD Pipelines',
-      'Docker',
-      'RESTful APIs',
-      'JSON',
-      'AJAX',
+      'Figma',
+      'Adobe XD',
+      'Canva',
+      'Sketch',
       'Jest',
       'React Testing Library',
       'Postman',
-      'Code Splitting',
-      'Lazy Loading',
+      'Lighthouse',
       'Webpack',
       'Babel',
-      'Lighthouse Audits',
+      'Code splitting',
+      'Lazy loading',
     ],
   },
   {
     id: 'cat-ai-tools',
-    title: 'AI-Powered Development Tools',
-    subtitle: 'Accelerated Engineering',
+    title: 'AI-Powered Development',
+    subtitle: 'Accelerated Workflows',
     items: [
+      'Claude',
       'Google AI Studio',
       'OpenAI Codex',
       'Google Antigravity',
-      'AI-assisted coding',
+      'Coding support',
       'Debugging',
-      'Code refactoring',
+      'Refactoring',
       'Rapid prototyping',
     ],
   },

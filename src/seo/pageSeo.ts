@@ -12,14 +12,14 @@ const DEFAULT_ROBOTS =
 
 export const PAGE_SEO: Record<PageId, PageSeoConfig> = {
   home: {
-    title: 'Akhil Antony — UI/UX Designer & Web Developer Portfolio',
+    title: 'Akhil Antony — Product Manager & Web Developer Portfolio',
     description:
-      'Akhil Antony (Akhil C A) — UI/UX Designer, Web Developer, and Software Engineer in Thrissur, Kerala. Building high-performance web applications, websites, portfolios, and Shopify stores with React, Next.js & UI/UX design.',
+      'Akhil Antony (Akhil C A) — Product Manager, Web Developer, and Software Engineer in Thrissur, Kerala. Building high-performance web applications, websites, portfolios, and Shopify stores with React, Next.js & UI/UX design.',
     robots: DEFAULT_ROBOTS,
     path: '/',
   },
   about: {
-    title: 'About Akhil Antony — Software Engineer & UI/UX Designer',
+    title: 'About Akhil Antony — Software Engineer & Product Manager',
     description:
       'Learn about Akhil Antony (Akhil C A), React & Next.js Software Engineer at io-market.com with 6+ years across UI/UX design, web engineering, and freelance web development in Thrissur, Kerala.',
     robots: DEFAULT_ROBOTS,
@@ -31,6 +31,13 @@ export const PAGE_SEO: Record<PageId, PageSeoConfig> = {
       'Explore web development and UI/UX services by Akhil Antony: commercial web applications, custom web page designing, portfolio websites, React & Next.js apps, and Shopify e-commerce stores.',
     robots: DEFAULT_ROBOTS,
     path: '/services',
+  },
+  apps: {
+    title: 'My Apps — My Projects, Portfolio, Commercial & ERP Projects | Akhil Antony',
+    description:
+      'Explore My Apps by Akhil Antony across My Projects (including Veg Farm), Portfolio, Commercial Project, and ERP Projects.',
+    robots: DEFAULT_ROBOTS,
+    path: '/apps',
   },
   students: {
     title: 'Student Projects — BCA, MCA & B.Tech Web Apps | Akhil Antony',

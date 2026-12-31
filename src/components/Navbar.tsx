@@ -1,12 +1,33 @@
-import { useEffect, useState } from 'react';
-import { Download, Loader2, Menu, Moon, Phone, ShieldCheck, Sun, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Briefcase,
+  ChevronDown,
+  Download,
+  FolderKanban,
+  Globe,
+  Layers,
+  Loader2,
+  Menu,
+  Moon,
+  Phone,
+  ShieldCheck,
+  Sun,
+  X,
+} from 'lucide-react';
 import type { PageId, ThemeMode } from '../App';
-import { PROFILE } from '../data/portfolioData';
+import {
+  MY_APP_CATEGORIES,
+  MY_APPS,
+  PROFILE,
+  type MyAppCategoryId,
+} from '../data/portfolioData';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
 interface NavbarProps {
   activePage: PageId;
+  activeAppCategory: 'all' | MyAppCategoryId;
   onNavigate: (page: PageId) => void;
+  onSelectAppCategory: (category: 'all' | MyAppCategoryId) => void;
   onHireClick: () => void;
   onAdminClick: () => void;
   isAdminLoggedIn: boolean;
@@ -15,17 +36,34 @@ interface NavbarProps {
   onToggleTheme: () => void;
 }
 
+const APP_SUBMENU_ICONS: Record<MyAppCategoryId, typeof FolderKanban> = {
+  'my-projects': FolderKanban,
+  portfolio: Globe,
+  commercial: Briefcase,
+  erp: Layers,
+};
+
+const APP_SUBMENU_HINTS: Record<MyAppCategoryId, string> = {
+  'my-projects': 'Personal builds & Veg Farm',
+  portfolio: 'Branding & showcase sites',
+  commercial: 'Business web applications',
+  erp: 'Workflow & operations systems',
+};
+
 const NAV_LINKS: { id: PageId; label: string }[] = [
   { id: 'home', label: 'Hello!' },
   { id: 'about', label: 'About' },
   { id: 'services', label: 'Services' },
+  { id: 'apps', label: 'My Apps' },
   { id: 'resume', label: 'Career Path' },
   { id: 'contact', label: 'Contact Us' },
 ];
 
 export function Navbar({
   activePage,
+  activeAppCategory,
   onNavigate,
+  onSelectAppCategory,
   onHireClick,
   onAdminClick,
   isAdminLoggedIn,
@@ -35,7 +73,11 @@ export function Navbar({
 }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [appsMenuOpen, setAppsMenuOpen] = useState(false);
+  const [mobileAppsOpen, setMobileAppsOpen] = useState(false);
   const [avatarError, setAvatarError] = useState(false);
+  const appsDropdownRef = useRef<HTMLDivElement | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
   const isDark = theme === 'dark';
 
   const visibleLinks = isAdminLoggedIn
@@ -60,9 +102,72 @@ export function Navbar({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [mobileOpen]);
 
+  useEffect(() => {
+    if (!appsMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setAppsMenuOpen(false);
+    };
+    const onPointerDown = (e: MouseEvent) => {
+      if (
+        appsDropdownRef.current &&
+        !appsDropdownRef.current.contains(e.target as Node)
+      ) {
+        setAppsMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    document.addEventListener('mousedown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onPointerDown);
+    };
+  }, [appsMenuOpen]);
+
+  useEffect(() => {
+    if (activePage === 'apps') {
+      setMobileAppsOpen(true);
+    }
+  }, [activePage]);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current) {
+        window.clearTimeout(closeTimerRef.current);
+      }
+    };
+  }, []);
+
+  const openAppsDropdown = () => {
+    if (closeTimerRef.current) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    setAppsMenuOpen(true);
+  };
+
+  const scheduleCloseAppsDropdown = () => {
+    if (closeTimerRef.current) {
+      window.clearTimeout(closeTimerRef.current);
+    }
+    closeTimerRef.current = window.setTimeout(() => {
+      setAppsMenuOpen(false);
+    }, 140);
+  };
+
   const handleLinkClick = (id: PageId) => {
     setMobileOpen(false);
+    setAppsMenuOpen(false);
+    if (id === 'apps') {
+      onSelectAppCategory('all');
+      return;
+    }
     onNavigate(id);
+  };
+
+  const handleAppCategorySelect = (category: 'all' | MyAppCategoryId) => {
+    setMobileOpen(false);
+    setAppsMenuOpen(false);
+    onSelectAppCategory(category);
   };
 
   return (
@@ -109,6 +214,129 @@ export function Navbar({
           >
             {visibleLinks.map((link) => {
               const isActive = activePage === link.id;
+              if (link.id === 'apps') {
+                return (
+                  <div
+                    key={link.id}
+                    ref={appsDropdownRef}
+                    className="relative"
+                    onMouseEnter={openAppsDropdown}
+                    onMouseLeave={scheduleCloseAppsDropdown}
+                  >
+                    <div className="inline-flex items-center gap-0.5">
+                      <a
+                        href="#apps"
+                        aria-current={isActive ? 'page' : undefined}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          handleLinkClick('apps');
+                        }}
+                        className={`relative py-1 whitespace-nowrap shrink-0 transition-colors duration-150 hover:text-[#FF014F] ${
+                          isActive
+                            ? 'text-[#FF014F] font-semibold'
+                            : 'text-[#3C3E41] dark:text-[#D4D4D8]'
+                        }`}
+                      >
+                        {link.label}
+                        <span
+                          aria-hidden="true"
+                          className={`absolute left-0 right-0 -bottom-0.5 h-[2px] rounded-full bg-[#FF014F] transition-opacity duration-150 ${
+                            isActive ? 'opacity-100' : 'opacity-0'
+                          }`}
+                        />
+                      </a>
+                      <button
+                        type="button"
+                        aria-label="Toggle My Apps submenu"
+                        aria-expanded={appsMenuOpen}
+                        aria-haspopup="menu"
+                        onClick={() => setAppsMenuOpen((prev) => !prev)}
+                        className={`p-1 rounded transition-colors cursor-pointer hover:text-[#FF014F] ${
+                          isActive || appsMenuOpen
+                            ? 'text-[#FF014F]'
+                            : 'text-[#64707D] dark:text-[#A1A1AA]'
+                        }`}
+                      >
+                        <ChevronDown
+                          className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                            appsMenuOpen ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
+                    </div>
+
+                    {appsMenuOpen && (
+                      <div
+                        role="menu"
+                        aria-label="My Apps submenu"
+                        className="absolute left-1/2 -translate-x-1/2 top-full pt-3 w-[272px] z-50"
+                      >
+                        <div className="rounded-xl bg-[#ECF0F3] dark:bg-[#111118] border border-white/80 dark:border-[#FF014F]/25 shadow-[0_18px_40px_rgba(15,23,42,0.16)] dark:shadow-[0_20px_48px_rgba(0,0,0,0.75)] p-2">
+                          {MY_APP_CATEGORIES.map((category) => {
+                            const Icon = APP_SUBMENU_ICONS[category.id];
+                            const count = MY_APPS.filter(
+                              (app) => app.categoryId === category.id,
+                            ).length;
+                            const isSubActive =
+                              activePage === 'apps' &&
+                              activeAppCategory === category.id;
+
+                            return (
+                              <button
+                                key={category.id}
+                                type="button"
+                                role="menuitem"
+                                onClick={() =>
+                                  handleAppCategorySelect(category.id)
+                                }
+                                className={`w-full flex items-start gap-3 px-3 py-2.5 rounded-lg text-left transition-colors cursor-pointer ${
+                                  isSubActive
+                                    ? 'bg-white dark:bg-[#1A1A24] text-[#FF014F]'
+                                    : 'text-[#1E2125] dark:text-[#F8FAFC] hover:bg-white/80 dark:hover:bg-[#1A1A24]'
+                                }`}
+                              >
+                                <span
+                                  className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
+                                    isSubActive
+                                      ? 'bg-[#FF014F] text-white'
+                                      : 'bg-[#DFE5EB] dark:bg-[#1E1E2B] text-[#FF014F]'
+                                  }`}
+                                >
+                                  <Icon className="w-4 h-4" />
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                  <span className="flex items-center justify-between gap-2 text-[13.5px] font-semibold">
+                                    <span>{category.title}</span>
+                                    {count > 0 && (
+                                      <span className="text-[11px] font-bold text-[#FF014F] tabular-nums">
+                                        {count}
+                                      </span>
+                                    )}
+                                  </span>
+                                  <span className="block text-[11.5px] font-normal text-[#64707D] dark:text-[#A1A1AA] mt-0.5">
+                                    {APP_SUBMENU_HINTS[category.id]}
+                                  </span>
+                                </span>
+                              </button>
+                            );
+                          })}
+
+                          <div className="mt-1.5 pt-1.5 border-t border-[#DCE1E7] dark:border-[#FF014F]/20">
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => handleAppCategorySelect('all')}
+                              className="w-full px-3 py-2 rounded-lg text-left text-[12.5px] font-semibold text-[#FF014F] hover:bg-white/80 dark:hover:bg-[#1A1A24] transition-colors cursor-pointer"
+                            >
+                              View All Categories
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              }
               return (
                 <a
                   key={link.id}
@@ -287,6 +515,70 @@ export function Navbar({
               <nav className="mt-6 flex flex-col gap-2" aria-label="Mobile links">
                 {visibleLinks.map((link) => {
                   const isActive = activePage === link.id;
+                  if (link.id === 'apps') {
+                    return (
+                      <div key={link.id} className="space-y-1">
+                        <div
+                          className={`rounded-lg flex items-center justify-between transition-colors ${
+                            isActive
+                              ? 'surface-card text-[#FF014F] font-semibold'
+                              : 'text-[#3C3E41] dark:text-[#D4D4D8]'
+                          }`}
+                        >
+                          <a
+                            href="#apps"
+                            aria-current={isActive ? 'page' : undefined}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              handleLinkClick('apps');
+                            }}
+                            className="flex-1 px-4 py-3 text-[15px] font-medium min-h-[44px] flex items-center hover:text-[#FF014F]"
+                          >
+                            {link.label}
+                          </a>
+                          <button
+                            type="button"
+                            aria-label="Expand My Apps submenu"
+                            aria-expanded={mobileAppsOpen}
+                            onClick={() => setMobileAppsOpen((prev) => !prev)}
+                            className="px-3.5 py-3 min-h-[44px] flex items-center justify-center cursor-pointer hover:text-[#FF014F]"
+                          >
+                            <ChevronDown
+                              className={`w-4 h-4 transition-transform duration-150 ${
+                                mobileAppsOpen ? 'rotate-180' : ''
+                              }`}
+                            />
+                          </button>
+                        </div>
+
+                        {mobileAppsOpen && (
+                          <div className="ml-3 pl-3 border-l-2 border-[#DCE1E7] dark:border-[#FF014F]/25 flex flex-col gap-1 py-1">
+                            {MY_APP_CATEGORIES.map((category) => {
+                              const isSubActive =
+                                activePage === 'apps' &&
+                                activeAppCategory === category.id;
+                              return (
+                                <button
+                                  key={category.id}
+                                  type="button"
+                                  onClick={() =>
+                                    handleAppCategorySelect(category.id)
+                                  }
+                                  className={`px-3 py-2 rounded-lg text-left text-[13.5px] font-medium transition-colors cursor-pointer min-h-[38px] ${
+                                    isSubActive
+                                      ? 'text-[#FF014F] font-semibold bg-white/70 dark:bg-[#161622]'
+                                      : 'text-[#64707D] dark:text-[#A1A1AA] hover:text-[#FF014F]'
+                                  }`}
+                                >
+                                  {category.title}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  }
                   return (
                     <a
                       key={link.id}

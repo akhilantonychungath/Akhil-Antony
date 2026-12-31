@@ -207,7 +207,7 @@ export function AboutSection({ onContactClick }: AboutSectionProps) {
 
               <div className="mt-6 space-y-4 text-[16px] leading-[1.78] text-[#3C3E41] dark:text-[#D4D4D8] max-w-[66ch]">
                 <p>
-                  I&apos;m <strong className="font-semibold text-[#1E2125] dark:text-[#F8FAFC]">{PROFILE.name}</strong>, a React Frontend Developer and UI/UX Designer based in Thrissur, Kerala. My path started in user research and interface design at <CompanyLink domain="up2branding.com" />, evolved through responsive web building and digital strategy at <CompanyLink domain="nexuseventsindia.com" />, and grew into full-time React &amp; Next.js software engineering at <CompanyLink domain="io-market.com" />.
+                  I&apos;m <strong className="font-semibold text-[#1E2125] dark:text-[#F8FAFC]">{PROFILE.name}</strong>, a React Frontend Developer and Product Manager based in Thrissur, Kerala. My path started in user research and interface design at <CompanyLink domain="up2branding.com" />, evolved through responsive web building and digital strategy at <CompanyLink domain="nexuseventsindia.com" />, and grew into full-time React &amp; Next.js software engineering at <CompanyLink domain="io-market.com" />.
                 </p>
                 <p>
                   Alongside my engineering role, I&apos;ve spent over three years partnering with freelance clients to design and ship five major web applications—from e-commerce storefronts to business platforms. Holding an MCA and BCA from Bharathiar University, I care deeply about clean component architecture, subtle motion, Lighthouse speed, and practical AI-assisted workflows that move ideas from sketch to production.

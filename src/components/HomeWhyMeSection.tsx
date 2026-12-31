@@ -38,7 +38,7 @@ const WHY_ME_REASONS: WhyMeReason[] = [
     number: '04',
     title: 'AI-Accelerated Delivery',
     description:
-      'Combining 6+ years of engineering craft with Google AI Studio, OpenAI Codex, and Google Antigravity to prototype, refactor, and ship reliably.',
+      'Combining 6+ years of engineering craft with Claude, Google AI Studio, OpenAI Codex, and Google Antigravity for rapid prototyping, debugging, and delivery.',
     icon: 'sparkles',
   },
 ];
